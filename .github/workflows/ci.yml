@@ -49,11 +49,33 @@ jobs:
         run: npm run typecheck
 
       - name: Commitlint
-        # Dependabot's commits are exempted in commitlint.config.mjs; human commits are also
-        # linted locally by the commit-msg hook.
-        uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed # v6.2.1
-        with:
-          configFile: ./commitlint.config.mjs
+        # Runs the repo's own pinned commitlint, the same one the commit-msg hook uses, so CI
+        # and local rules can't drift apart (a bundled-commitlint action lagged behind
+        # config-conventional and crashed on its new rules). Dependabot's commits are exempted
+        # in commitlint.config.mjs.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = pull_request ]; then
+            from="$PR_BASE"
+            to="$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+            from="$PUSH_BEFORE"
+            to="$GITHUB_SHA"
+          else
+            # New branch or manual run: lint what the branch adds on top of main.
+            from="$(git merge-base origin/main "$GITHUB_SHA")"
+            to="$GITHUB_SHA"
+          fi
+          if [ "$from" = "$to" ]; then
+            echo "No new commits to lint."
+            exit 0
+          fi
+          npx --no -- commitlint --from "$from" --to "$to"
 
       - name: Check documentation links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
