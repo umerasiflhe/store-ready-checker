@@ -56,10 +56,14 @@ jobs:
           configFile: ./commitlint.config.mjs
 
       - name: Check documentation links
+        # 429 (Too Many Requests) is accepted: Google's support and blog hosts rate-limit shared
+        # runner IPs, which failed unrelated PRs at random. A 429 still proves the URL exists;
+        # real breakage (404, 410, DNS, TLS) still fails the job.
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --no-progress --max-retries 3 --timeout 20
+            --accept '100..=103,200..=299,429'
             './README.md' './docs/**/*.md'
           fail: true
 
