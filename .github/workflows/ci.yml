@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # Pushes run CI only on main. Every other branch gets CI through its pull request, so a PR
+  # no longer queues each job twice (once for the push, once for the PR). See ADR 0008.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
