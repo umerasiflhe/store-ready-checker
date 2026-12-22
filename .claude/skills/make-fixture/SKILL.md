@@ -5,6 +5,8 @@ description: How to add a synthetic .ipa/.aab/.apk fixture generator and its gol
 
 1. **Add a generator script** under `fixtures/generators/` (TypeScript). It must build the zip
    deterministically: fixed timestamps on every zip entry, stable entry order, no randomness.
+   Use `buildZip` from `fixtures/generators/zip.ts`, which already writes a time-zone-independent
+   timestamp; never pass a `Date` built from a UTC instant as a zip entry date.
    Mach-O and ELF binaries in fixtures are minimal valid headers, load commands or program
    headers, and symbol tables, written by the generator — never a real compiler output.
 2. **Size limit**: every committed fixture under `fixtures/files/` must stay under 200 KB (the
