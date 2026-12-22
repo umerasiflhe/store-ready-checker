@@ -23,6 +23,7 @@ interface RuleTimelineEntry {
   severity: 'error' | 'warning' | 'info';
   note?: string;
   formFactors?: string[];
+  targetSdkAtLeast?: number;
 }
 interface Rule {
   id: string;
@@ -77,6 +78,10 @@ function renderRuleSection(rule: Rule): string {
       (entry) =>
         `- **${entry.severity}** from ${entry.from}${
           entry.formFactors ? ` (${entry.formFactors.join(', ')} only)` : ''
+        }${
+          entry.targetSdkAtLeast === undefined
+            ? ''
+            : ` (targetSdk ≥ ${String(entry.targetSdkAtLeast)})`
         }${entry.note ? ` — ${entry.note}` : ''}`,
     )
     .join('\n');

@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { buildFinding, resolveTimelineSeverity } from './engine.ts';
+import { applicableTimeline, buildFinding, resolveTimelineSeverity } from './engine.ts';
 import type { Rule } from './types.ts';
 
 describe('resolveTimelineSeverity', () => {
   const timeline = [
-    { from: '2025-11-01', severity: 'warning' as const, note: undefined, formFactors: undefined },
-    { from: '2027-02-01', severity: 'error' as const, note: undefined, formFactors: undefined },
+    {
+      from: '2025-11-01',
+      severity: 'warning' as const,
+      note: undefined,
+      formFactors: undefined,
+      targetSdkAtLeast: undefined,
+    },
+    {
+      from: '2027-02-01',
+      severity: 'error' as const,
+      note: undefined,
+      formFactors: undefined,
+      targetSdkAtLeast: undefined,
+    },
   ];
 
   it('returns an info "becomes required" result before the earliest entry', () => {
@@ -62,6 +74,7 @@ describe('resolveTimelineSeverity', () => {
         severity: 'error' as const,
         note: 'extension until 2026-11-01',
         formFactors: undefined,
+        targetSdkAtLeast: undefined,
       },
     ];
     expect(resolveTimelineSeverity(withNote, '2026-09-01').note).toBe('extension until 2026-11-01');
@@ -70,7 +83,13 @@ describe('resolveTimelineSeverity', () => {
   describe('form-factor-restricted entries', () => {
     const withTv = [
       ...timeline,
-      { from: '2026-08-01', severity: 'error' as const, note: undefined, formFactors: ['tv'] },
+      {
+        from: '2026-08-01',
+        severity: 'error' as const,
+        note: undefined,
+        formFactors: ['tv'],
+        targetSdkAtLeast: undefined,
+      },
     ];
 
     it('apply from their date to the listed form factors', () => {
@@ -87,8 +106,20 @@ describe('resolveTimelineSeverity', () => {
 
     it('count towards "becomes required" only for the listed form factors', () => {
       const tvOnly = [
-        { from: '2026-08-01', severity: 'error' as const, note: undefined, formFactors: ['tv'] },
-        { from: '2027-02-01', severity: 'error' as const, note: undefined, formFactors: undefined },
+        {
+          from: '2026-08-01',
+          severity: 'error' as const,
+          note: undefined,
+          formFactors: ['tv'],
+          targetSdkAtLeast: undefined,
+        },
+        {
+          from: '2027-02-01',
+          severity: 'error' as const,
+          note: undefined,
+          formFactors: undefined,
+          targetSdkAtLeast: undefined,
+        },
       ];
       expect(resolveTimelineSeverity(tvOnly, '2026-01-01', 'tv').becomesRequiredOn).toBe(
         '2026-08-01',
@@ -100,6 +131,69 @@ describe('resolveTimelineSeverity', () => {
   });
 });
 
+describe('targetSdk-restricted entries', () => {
+  // Mirrors AND-16K-001: the general dates need targetSdk >= 35; the TV date does not.
+  const sixteenK = [
+    {
+      from: '2025-11-01',
+      severity: 'warning' as const,
+      note: undefined,
+      formFactors: undefined,
+      targetSdkAtLeast: 35,
+    },
+    {
+      from: '2026-08-01',
+      severity: 'error' as const,
+      note: undefined,
+      formFactors: ['tv'],
+      targetSdkAtLeast: undefined,
+    },
+    {
+      from: '2027-02-01',
+      severity: 'error' as const,
+      note: undefined,
+      formFactors: undefined,
+      targetSdkAtLeast: 35,
+    },
+  ];
+  const meets = (target: number) => (threshold: number) => target >= threshold;
+
+  it('apply when the predicate accepts their threshold', () => {
+    expect(applicableTimeline(sixteenK, 'phone_tablet', meets(35)).map((e) => e.from)).toEqual([
+      '2025-11-01',
+      '2027-02-01',
+    ]);
+  });
+
+  it('are ignored below the threshold and when no predicate is given', () => {
+    expect(applicableTimeline(sixteenK, 'phone_tablet', meets(34))).toEqual([]);
+    expect(applicableTimeline(sixteenK, 'phone_tablet')).toEqual([]);
+  });
+
+  it('leave unrestricted form-factor entries in force below the threshold', () => {
+    expect(applicableTimeline(sixteenK, 'tv', meets(34)).map((e) => e.from)).toEqual([
+      '2026-08-01',
+    ]);
+    expect(resolveTimelineSeverity(sixteenK, '2026-07-31', 'tv', meets(34))).toEqual({
+      severity: 'info',
+      note: undefined,
+      becomesRequiredOn: '2026-08-01',
+    });
+    expect(resolveTimelineSeverity(sixteenK, '2026-08-01', 'tv', meets(34)).severity).toBe('error');
+    expect(resolveTimelineSeverity(sixteenK, '2027-03-01', 'tv', meets(34)).severity).toBe('error');
+  });
+
+  it('combine with form-factor entries at or above the threshold', () => {
+    expect(resolveTimelineSeverity(sixteenK, '2026-07-31', 'tv', meets(35)).severity).toBe(
+      'warning',
+    );
+    expect(resolveTimelineSeverity(sixteenK, '2026-08-01', 'tv', meets(35)).severity).toBe('error');
+    expect(resolveTimelineSeverity(sixteenK, '2026-08-01', 'wear', meets(35)).severity).toBe(
+      'warning',
+    );
+  });
+});
+
 describe('buildFinding', () => {
   const rule: Rule = {
     id: 'IOS-TEST-001',
@@ -108,7 +202,15 @@ describe('buildFinding', () => {
     confidence: undefined,
     appliesWhen: undefined,
     parameters: undefined,
-    timeline: [{ from: '2026-01-01', severity: 'error', note: undefined, formFactors: undefined }],
+    timeline: [
+      {
+        from: '2026-01-01',
+        severity: 'error',
+        note: undefined,
+        formFactors: undefined,
+        targetSdkAtLeast: undefined,
+      },
+    ],
     sources: [{ title: 'Apple docs', url: 'https://developer.apple.com/x' }],
     fix: ['Do the thing'],
   };

@@ -56,6 +56,10 @@
                 "type": "array",
                 "minItems": 1,
                 "items": { "enum": ["phone_tablet", "wear", "tv", "automotive", "xr"] }
+              },
+              "targetSdkAtLeast": {
+                "description": "Android only: the entry applies only to apps whose targetSdkVersion is at least this.",
+                "type": "integer"
               }
             }
           }

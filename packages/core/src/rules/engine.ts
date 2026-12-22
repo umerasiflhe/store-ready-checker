@@ -18,22 +18,38 @@ function sortedTimeline(timeline: readonly RuleTimelineEntry[]): readonly RuleTi
   return [...timeline].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
 }
 
+/** Answers whether the app's targetSdkVersion meets a timeline entry's `targetSdkAtLeast`. */
+export type TargetSdkPredicate = (threshold: number) => boolean;
+
+/**
+ * The timeline entries that apply to an app. An entry restricted to `formFactors` only counts
+ * when `formFactor` is one of them. An entry with `targetSdkAtLeast` only counts when
+ * `meetsTargetSdk` is given and accepts its threshold.
+ */
+export function applicableTimeline(
+  timeline: readonly RuleTimelineEntry[],
+  formFactor?: string,
+  meetsTargetSdk?: TargetSdkPredicate,
+): readonly RuleTimelineEntry[] {
+  return timeline.filter(
+    (entry) =>
+      (entry.formFactors === undefined ||
+        (formFactor !== undefined && entry.formFactors.includes(formFactor))) &&
+      (entry.targetSdkAtLeast === undefined || meetsTargetSdk?.(entry.targetSdkAtLeast) === true),
+  );
+}
+
 /**
  * ISO `YYYY-MM-DD` dates compare correctly as plain strings, so no Date parsing is needed.
- * Entries restricted to `formFactors` only count when `formFactor` is one of them.
+ * Only the entries `applicableTimeline` keeps are considered.
  */
 export function resolveTimelineSeverity(
   timeline: readonly RuleTimelineEntry[],
   asOf: string,
   formFactor?: string,
+  meetsTargetSdk?: TargetSdkPredicate,
 ): ResolvedSeverity {
-  const sorted = sortedTimeline(
-    timeline.filter(
-      (entry) =>
-        entry.formFactors === undefined ||
-        (formFactor !== undefined && entry.formFactors.includes(formFactor)),
-    ),
-  );
+  const sorted = sortedTimeline(applicableTimeline(timeline, formFactor, meetsTargetSdk));
   const first = sorted.at(0);
   if (!first) {
     throw new Error('a rule timeline must have at least one entry');

@@ -29,12 +29,18 @@ public struct RuleTimelineEntry: Codable, Sendable {
   public let note: String?
   /// When set, the entry only applies to apps of these form factors (Android).
   public let formFactors: [String]?
+  /// When set, the entry only applies to apps whose targetSdkVersion is at least this (Android).
+  public let targetSdkAtLeast: Int?
 
-  public init(from: String, severity: Severity, note: String? = nil, formFactors: [String]? = nil) {
+  public init(
+    from: String, severity: Severity, note: String? = nil, formFactors: [String]? = nil,
+    targetSdkAtLeast: Int? = nil
+  ) {
     self.from = from
     self.severity = severity
     self.note = note
     self.formFactors = formFactors
+    self.targetSdkAtLeast = targetSdkAtLeast
   }
 }
 

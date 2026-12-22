@@ -35,7 +35,8 @@ struct RulesCommand: ParsableCommand {
         print("\(rule.id) [\(rule.platform)] \(rule.title)")
         for entry in rule.timeline {
           let only = entry.formFactors.map { " (\($0.joined(separator: ", ")) only)" } ?? ""
-          print("  from \(entry.from): \(entry.severity.rawValue)\(only)")
+          let sdk = entry.targetSdkAtLeast.map { " (targetSdk ≥ \($0))" } ?? ""
+          print("  from \(entry.from): \(entry.severity.rawValue)\(only)\(sdk)")
         }
         for source in rule.sources {
           print("  source: \(source.title) <\(source.url)>")

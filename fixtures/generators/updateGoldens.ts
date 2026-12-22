@@ -100,6 +100,42 @@ const ANDROID_FIXTURES: readonly AndroidFixtureCase[] = [
     '2026-09-15',
     'android-aab-16k-wear-misaligned-error',
   ),
+  // TV and Wear OS 16 KB dates apply whatever the targetSdkVersion; the general ones need 35+.
+  androidFixture(
+    'android-aab-16k-tv-tsdk34-misaligned.aab',
+    '2026-07-31',
+    'android-aab-16k-tv-tsdk34-before',
+  ),
+  androidFixture(
+    'android-aab-16k-tv-tsdk34-misaligned.aab',
+    '2026-08-01',
+    'android-aab-16k-tv-tsdk34-on',
+  ),
+  androidFixture(
+    'android-aab-16k-tv-tsdk34-misaligned.aab',
+    '2026-08-02',
+    'android-aab-16k-tv-tsdk34-after',
+  ),
+  androidFixture(
+    'android-aab-16k-wear-tsdk34-misaligned.aab',
+    '2026-09-14',
+    'android-aab-16k-wear-tsdk34-before',
+  ),
+  androidFixture(
+    'android-aab-16k-wear-tsdk34-misaligned.aab',
+    '2026-09-15',
+    'android-aab-16k-wear-tsdk34-on',
+  ),
+  androidFixture(
+    'android-aab-16k-wear-tsdk34-misaligned.aab',
+    '2026-09-16',
+    'android-aab-16k-wear-tsdk34-after',
+  ),
+  androidFixture(
+    'android-aab-16k-phone-tsdk34-misaligned.aab',
+    '2027-02-01',
+    'android-aab-16k-phone-tsdk34',
+  ),
   androidFixture('android-aab-16k-relro-misaligned.aab'),
   androidFixture('android-aab-16k-relro-exempt.aab'),
   androidFixture('android-aab-16k-bundleconfig-missing-flag.aab'),
