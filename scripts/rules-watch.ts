@@ -1,5 +1,7 @@
 // Hashes the relevant text of every official page in rules/sources.lock.json so a rules-change
-// issue can be opened when Apple or Google edit a page our rules depend on (brief §8).
+// issue can be opened when Apple or Google edit a page our rules depend on (brief §8). A page
+// that now redirects to a different page (moved) or answers 404/410 (gone) is reported as such,
+// with the rules citing it, so a retired source is re-sourced instead of looking like an edit.
 //
 // This is maintainer/CI tooling run by Node — it is never bundled into apps/web or packages/core,
 // so it doesn't touch hard constraint 1.
@@ -7,12 +9,13 @@
 //   npx tsx scripts/rules-watch.ts --check [--drift-out drift.json]   exit 1 on any drift
 //   npx tsx scripts/rules-watch.ts --update                           accept current hashes
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const lockPath = join(repoRoot, 'rules/sources.lock.json');
+const rulesDir = join(repoRoot, 'rules');
+const lockPath = join(rulesDir, 'sources.lock.json');
 
 export interface SourceEntry {
   url: string;
@@ -30,10 +33,24 @@ export interface SourcesLock {
   sources: SourceEntry[];
 }
 
+/** What fetching a watched source found. */
+export type SourceResult =
+  | { kind: 'ok'; hash: string }
+  /** Redirected to a different page; `hash` is of the page it landed on. */
+  | { kind: 'moved'; finalUrl: string; hash: string }
+  /** HTTP 404 or 410. */
+  | { kind: 'gone'; status: number };
+
 export interface Drift {
   url: string;
+  /** `changed`: same page, new text. `moved`/`gone`: the source itself needs replacing. */
+  kind: 'changed' | 'moved' | 'gone';
   previous: string | null;
-  current: string;
+  current?: string;
+  finalUrl?: string;
+  status?: number;
+  /** Rule IDs (and seed files) that cite this source. */
+  citedBy: string[];
 }
 
 const ENTITIES: Record<string, string> = {
@@ -148,22 +165,87 @@ export function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
+/** Whether two URLs are the same page: same origin and path, ignoring the query, fragment and a
+ * trailing slash (help pages add `hl=` and tracking parameters when they redirect). */
+export function isSamePage(a: string, b: string): boolean {
+  const normalize = (raw: string): string => {
+    const url = new URL(raw);
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`.toLowerCase();
+  };
+  return normalize(a) === normalize(b);
+}
+
+/** Classifies a finished fetch, or returns undefined for a failure that is not a verdict on the
+ * source (5xx, 429, other errors), which the caller reports as a failed run. */
+export function classifyResponse(
+  requestedUrl: string,
+  finalUrl: string,
+  status: number,
+): 'ok' | 'moved' | 'gone' | undefined {
+  if (status === 404 || status === 410) return 'gone';
+  if (status < 200 || status >= 300) return undefined;
+  return isSamePage(requestedUrl, finalUrl) ? 'ok' : 'moved';
+}
+
 export function findDrift(
   sources: readonly SourceEntry[],
-  currentHashes: ReadonlyMap<string, string>,
+  results: ReadonlyMap<string, SourceResult>,
+  citations: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Drift[] {
   const drift: Drift[] = [];
   for (const source of sources) {
-    const current = currentHashes.get(source.url);
-    if (current !== undefined && current !== source.sha256) {
-      drift.push({ url: source.url, previous: source.sha256, current });
+    const result = results.get(source.url);
+    if (result === undefined) continue;
+    const citedBy = [...(citations.get(source.url) ?? [])];
+    const previous = source.sha256;
+    if (result.kind === 'gone') {
+      drift.push({ url: source.url, kind: 'gone', previous, status: result.status, citedBy });
+    } else if (result.kind === 'moved') {
+      drift.push({
+        url: source.url,
+        kind: 'moved',
+        previous,
+        current: result.hash,
+        finalUrl: result.finalUrl,
+        citedBy,
+      });
+    } else if (result.hash !== previous) {
+      drift.push({ url: source.url, kind: 'changed', previous, current: result.hash, citedBy });
     }
   }
   return drift;
 }
 
-async function hashSource(source: SourceEntry): Promise<string> {
-  const response = await fetch(source.fetchUrl ?? source.url, {
+/**
+ * Which rules cite each source URL: rule IDs from rules.json's `sources`, and the seed file name
+ * for a seed's top-level `source`.
+ */
+export function collectCitations(files: ReadonlyMap<string, unknown>): Map<string, string[]> {
+  const citations = new Map<string, string[]>();
+  const cite = (url: unknown, by: string): void => {
+    if (typeof url !== 'string') return;
+    const list = citations.get(url) ?? [];
+    if (!list.includes(by)) list.push(by);
+    citations.set(url, list);
+  };
+  for (const [name, data] of files) {
+    if (data === null || typeof data !== 'object') continue;
+    const record = data as Record<string, unknown>;
+    if (Array.isArray(record.rules)) {
+      for (const rule of record.rules as unknown[]) {
+        const { id, sources } = (rule ?? {}) as { id?: unknown; sources?: unknown };
+        if (typeof id !== 'string' || !Array.isArray(sources)) continue;
+        for (const source of sources as unknown[]) cite((source as { url?: unknown }).url, id);
+      }
+    }
+    cite(record.source, `rules/${name}`);
+  }
+  return citations;
+}
+
+async function checkSource(source: SourceEntry): Promise<SourceResult> {
+  const requested = source.fetchUrl ?? source.url;
+  const response = await fetch(requested, {
     headers: {
       'accept-language': 'en-US,en;q=0.9',
       'user-agent': 'store-ready-rules-watch (+https://github.com/umerasiflhe/store-ready-checker)',
@@ -171,7 +253,9 @@ async function hashSource(source: SourceEntry): Promise<string> {
     redirect: 'follow',
     signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) {
+  const verdict = classifyResponse(requested, response.url || requested, response.status);
+  if (verdict === 'gone') return { kind: 'gone', status: response.status };
+  if (verdict === undefined) {
     throw new Error(`${source.url}: HTTP ${String(response.status)}`);
   }
   const text = extractText(await response.text(), response.headers.get('content-type') ?? '');
@@ -180,7 +264,19 @@ async function hashSource(source: SourceEntry): Promise<string> {
     // the rules changed — fail loudly instead of hashing an empty string.
     throw new Error(`${source.url}: only ${String(text.length)} characters of text extracted`);
   }
-  return sha256(text);
+  const hash = sha256(text);
+  return verdict === 'moved'
+    ? { kind: 'moved', finalUrl: response.url, hash }
+    : { kind: 'ok', hash };
+}
+
+function loadCitations(): Map<string, string[]> {
+  const files = new Map<string, unknown>();
+  for (const name of readdirSync(rulesDir)) {
+    if (!name.endsWith('.json') || name === 'sources.lock.json') continue;
+    files.set(name, JSON.parse(readFileSync(join(rulesDir, name), 'utf8')) as unknown);
+  }
+  return collectCitations(files);
 }
 
 function argValue(flag: string): string | undefined {
@@ -193,37 +289,51 @@ async function main(): Promise<void> {
   const driftOut = argValue('--drift-out');
   const lock = JSON.parse(readFileSync(lockPath, 'utf8')) as SourcesLock;
 
-  const hashes = new Map<string, string>();
+  const results = new Map<string, SourceResult>();
   for (const source of lock.sources) {
-    hashes.set(source.url, await hashSource(source));
+    results.set(source.url, await checkSource(source));
   }
+  const drift = findDrift(lock.sources, results, loadCitations());
 
   if (update) {
     const today = new Date().toISOString().slice(0, 10);
-    for (const source of lock.sources) {
-      const current = hashes.get(source.url);
-      if (current !== undefined && current !== source.sha256) {
-        source.sha256 = current;
-        source.checkedAt = today;
+    for (const entry of drift) {
+      const source = lock.sources.find((s) => s.url === entry.url);
+      if (source === undefined) continue;
+      if (entry.kind !== 'changed' || entry.current === undefined) {
+        // A moved or removed page is never accepted as a hash change: the rules citing it need
+        // a new source first, then the lock entry is replaced by hand.
+        console.error(`NOT ACCEPTED ${entry.url} is ${describe(entry)}; re-source it first.`);
+        process.exitCode = 1;
+        continue;
       }
+      source.sha256 = entry.current;
+      source.checkedAt = today;
     }
     writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
     console.log(`Updated ${lockPath}.`);
     return;
   }
 
-  const drift = findDrift(lock.sources, hashes);
   if (driftOut !== undefined) writeFileSync(driftOut, `${JSON.stringify(drift, null, 2)}\n`);
   if (drift.length === 0) {
     console.log(`No drift: all ${String(lock.sources.length)} watched sources match.`);
     return;
   }
   for (const entry of drift) {
-    console.error(
-      `DRIFT ${entry.url}\n  was ${entry.previous ?? '(never hashed)'}\n  now ${entry.current}`,
-    );
+    console.error(`DRIFT ${entry.url} ${describe(entry)} (cited by ${citedByText(entry)})`);
   }
   process.exit(1);
+}
+
+function describe(entry: Drift): string {
+  if (entry.kind === 'gone') return `gone (HTTP ${String(entry.status)})`;
+  if (entry.kind === 'moved') return `moved to ${entry.finalUrl ?? '?'}`;
+  return `changed: ${entry.previous ?? '(never hashed)'} -> ${entry.current ?? '?'}`;
+}
+
+function citedByText(entry: Drift): string {
+  return entry.citedBy.length > 0 ? entry.citedBy.join(', ') : 'nothing';
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

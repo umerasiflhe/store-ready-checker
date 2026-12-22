@@ -1,7 +1,8 @@
 name: Rules watch
 
 # Re-hashes the official Apple/Google pages behind rules/rules.json and opens (or comments on) a
-# `rules-change` issue per page whose text changed. It never commits: a maintainer reviews the
+# `rules-change` issue per page whose text changed, that now redirects elsewhere (moved), or that
+# answers 404/410 (removed). It never commits: a maintainer reviews the
 # page, updates rules.json if needed, and accepts the new hash with
 # `npx tsx scripts/rules-watch.ts --update`.
 on:
@@ -62,19 +63,53 @@ jobs:
           set -euo pipefail
           jq -c '.[]' drift.json | while read -r entry; do
             url=$(jq -r .url <<<"$entry")
-            title="Official source changed: $url"
+            kind=$(jq -r .kind <<<"$entry")
+            cited=$(jq -r 'if (.citedBy | length) > 0 then .citedBy | join(", ") else "no rule" end' <<<"$entry")
             previous=$(jq -r '.previous // "(never hashed)"' <<<"$entry")
-            current=$(jq -r .current <<<"$entry")
-            {
-              echo "rules-watch found that the text of an official page behind \`rules/rules.json\` changed."
-              echo
-              echo "- Page: $url"
-              echo "- Previous hash: \`$previous\`"
-              echo "- Current hash: \`$current\`"
-              echo "- Run: $RUN_URL"
-              echo
-              echo "Review the page against every rule citing it. Update \`rules/rules.json\` (with the add-store-rule skill) if a value, date or wording changed, then accept the new hash with \`npx tsx scripts/rules-watch.ts --update\`."
-            } > issue-body.md
+            case "$kind" in
+              moved)
+                final=$(jq -r .finalUrl <<<"$entry")
+                title="Official source moved: $url"
+                {
+                  echo "rules-watch found that an official page behind our rules now redirects to a different page."
+                  echo
+                  echo "- Page: $url"
+                  echo "- Now lands on: $final"
+                  echo "- Cited by: $cited"
+                  echo "- Run: $RUN_URL"
+                  echo
+                  echo "Check that the new page still states every value, date and condition the citing rules use. If it does, replace the URL in \`rules/rules.json\` (or the seed file) and in \`rules/sources.lock.json\`, using the add-store-rule skill. If it doesn't, find another official source before the old page disappears. \`--update\` will not accept a moved page."
+                } > issue-body.md
+                ;;
+              gone)
+                status=$(jq -r .status <<<"$entry")
+                title="Official source removed: $url"
+                {
+                  echo "rules-watch found that an official page behind our rules is gone (HTTP $status)."
+                  echo
+                  echo "- Page: $url"
+                  echo "- Cited by: $cited"
+                  echo "- Run: $RUN_URL"
+                  echo
+                  echo "Find another official source for every value, date and condition the citing rules take from this page, and update \`rules/rules.json\` (or the seed file) and \`rules/sources.lock.json\` with the add-store-rule skill. If no source remains, review whether the rule should change."
+                } > issue-body.md
+                ;;
+              *)
+                current=$(jq -r .current <<<"$entry")
+                title="Official source changed: $url"
+                {
+                  echo "rules-watch found that the text of an official page behind \`rules/rules.json\` changed."
+                  echo
+                  echo "- Page: $url"
+                  echo "- Cited by: $cited"
+                  echo "- Previous hash: \`$previous\`"
+                  echo "- Current hash: \`$current\`"
+                  echo "- Run: $RUN_URL"
+                  echo
+                  echo "Review the page against every rule citing it. Update \`rules/rules.json\` (with the add-store-rule skill) if a value, date or wording changed, then accept the new hash with \`npx tsx scripts/rules-watch.ts --update\`."
+                } > issue-body.md
+                ;;
+            esac
             existing=$(gh issue list --label rules-change --state open --json number,title \
               --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
             if [ -n "$existing" ]; then
