@@ -123,8 +123,8 @@ private func sixteenK001Severities(
     .map(\.severity)
 }
 
-private func misalignedAppTargeting34(usesFeatures: [String]) -> AndroidFacts {
-  let base = factsWithTarget(34, usesFeatures: usesFeatures)
+private func misalignedApp(targeting target: Int, usesFeatures: [String]) -> AndroidFacts {
+  let base = factsWithTarget(target, usesFeatures: usesFeatures)
   let lib = NativeLibFacts(
     path: "lib/arm64-v8a/libfoo.so",
     abi: "arm64-v8a",
@@ -142,20 +142,22 @@ private func misalignedAppTargeting34(usesFeatures: [String]) -> AndroidFacts {
   )
 }
 
-/// Mirrors the TS "16 KB rules for TV and Wear OS apps below targetSdkVersion 35" cases.
-@Test func sixteenKTvAndWearDatesApplyBelowTargetSdk35() {
-  let tv = misalignedAppTargeting34(usesFeatures: ["android.software.leanback"])
-  #expect(sixteenK001Severities(tv, "2026-07-31") == [.info])
-  #expect(sixteenK001Severities(tv, "2026-08-01") == [.error])
-  #expect(sixteenK001Severities(tv, "2027-03-01") == [.error])
-
-  let wear = misalignedAppTargeting34(usesFeatures: ["android.hardware.type.watch"])
-  #expect(sixteenK001Severities(wear, "2026-09-14") == [.info])
-  #expect(sixteenK001Severities(wear, "2026-09-15") == [.error])
-
-  let phone = misalignedAppTargeting34(usesFeatures: [])
-  #expect(sixteenK001Severities(phone, "2027-03-01").isEmpty)
+/// Mirrors the TS "16 KB rules for TV and Wear OS apps and targetSdkVersion 35" cases: the TV and
+/// Wear OS dates only bring the deadline forward for apps targeting API 35+.
+@Test func sixteenKTvAndWearDatesNeedTargetSdk35() {
+  let tv34 = misalignedApp(targeting: 34, usesFeatures: ["android.software.leanback"])
+  let wear34 = misalignedApp(targeting: 34, usesFeatures: ["android.hardware.type.watch"])
+  let phone34 = misalignedApp(targeting: 34, usesFeatures: [])
+  for date in ["2026-07-31", "2026-08-01", "2026-09-15", "2027-03-01"] {
+    #expect(sixteenK001Severities(tv34, date).isEmpty)
+    #expect(sixteenK001Severities(wear34, date).isEmpty)
+    #expect(sixteenK001Severities(phone34, date).isEmpty)
+  }
   #expect(
-    sixteenK001Severities(phone, "2026-08-01", AndroidRuleCheckOptions(formFactorOverride: .tv))
-      == [.error])
+    sixteenK001Severities(phone34, "2026-08-01", AndroidRuleCheckOptions(formFactorOverride: .tv))
+      .isEmpty)
+
+  let tv35 = misalignedApp(targeting: 35, usesFeatures: ["android.software.leanback"])
+  #expect(sixteenK001Severities(tv35, "2026-07-31") == [.warning])
+  #expect(sixteenK001Severities(tv35, "2026-08-01") == [.error])
 }

@@ -2,9 +2,9 @@
   "note": "Maintained by scripts/rules-watch.ts: rules-watch.yml re-hashes each page's relevant text weekly and opens a rules-change issue on drift; accept a reviewed change with `npx tsx scripts/rules-watch.ts --update`. `fetchUrl`, when present, is what is actually fetched: a machine-readable twin of a JS-rendered page, or the page pinned to English (devsite otherwise localises by visitor).",
   "sources": [
     {
-      "url": "https://developer.apple.com/news/upcoming-requirements/",
+      "url": "https://developer.apple.com/support/upcoming-requirements/",
       "sha256": "6148b47201fecac3b728e7e6302153f1c00ee6f920f79204fa4c2f180b893d88",
-      "checkedAt": "2026-12-21"
+      "checkedAt": "2026-12-22"
     },
     {
       "url": "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",

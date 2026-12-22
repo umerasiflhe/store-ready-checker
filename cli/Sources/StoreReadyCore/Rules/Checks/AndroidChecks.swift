@@ -136,9 +136,9 @@ private struct SixteenKContext {
   let meetsTargetSdk: TargetSdkPredicate
 }
 
-/// Nil when no 16 KB timeline entry applies to this app. The general entries carry a
-/// `targetSdkAtLeast`, but the TV and Wear OS dates have none, so a TV or Wear app is checked
-/// whatever its targetSdkVersion. A rule-wide `appliesWhen.targetSdkAtLeast` still gates everything.
+/// Nil when no 16 KB timeline entry applies to this app's form factor and targetSdkVersion
+/// (each entry may carry its own `targetSdkAtLeast`). A rule-wide `appliesWhen.targetSdkAtLeast`
+/// still gates everything.
 private func sixteenKContext(
   _ facts: AndroidFacts,
   _ rule: Rule,

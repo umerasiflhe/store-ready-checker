@@ -235,18 +235,27 @@ describe('AND-16K-001', () => {
   });
 });
 
-describe('16 KB rules for TV and Wear OS apps below targetSdkVersion 35', () => {
+describe('16 KB rules for TV and Wear OS apps and targetSdkVersion 35', () => {
+  // Google's TV announcement limits the TV date to apps targeting API 35+, as the page-size guide
+  // does for everyone; the TV and Wear OS dates only bring the deadline forward for those apps.
   const misalignedLoad = lib({ elf: { programHeaders: [programHeader({ pAlign: 4096n })] } });
   const unalignedRelro = lib({
     elf: {
       programHeaders: [programHeader({ pType: PT_GNU_RELRO, pVAddr: 0x1000n, pMemSz: 0x2500n })],
     },
   });
-  function appTargeting34(usesFeatures: readonly string[], libraries: readonly NativeLibFacts[]) {
+  function appTargeting(
+    target: number,
+    usesFeatures: readonly string[],
+    libraries: readonly NativeLibFacts[],
+  ) {
     return facts({
       modules: [
         moduleFacts({
-          manifest: manifest({ targetSdkVersion: { kind: 'released', value: 34 }, usesFeatures }),
+          manifest: manifest({
+            targetSdkVersion: { kind: 'released', value: target },
+            usesFeatures,
+          }),
         }),
       ],
       nativeLibs: { libraries },
@@ -255,39 +264,52 @@ describe('16 KB rules for TV and Wear OS apps below targetSdkVersion 35', () => 
   const tv = ['android.software.leanback'];
   const wear = ['android.hardware.type.watch'];
 
-  it('flags a TV app as info before 2026-08-01 and an error from it', () => {
-    const data = appTargeting34(tv, [misalignedLoad]);
-    expect(findingsFor('AND-16K-001', data, '2026-07-31')[0]?.severity).toBe('info');
+  it('makes a TV app targeting 35 an error from 2026-08-01', () => {
+    const data = appTargeting(35, tv, [misalignedLoad]);
+    expect(findingsFor('AND-16K-001', data, '2026-07-31')[0]?.severity).toBe('warning');
     expect(findingsFor('AND-16K-001', data, '2026-08-01')[0]?.severity).toBe('error');
-    expect(findingsFor('AND-16K-001', data, '2027-03-01')[0]?.severity).toBe('error');
   });
 
-  it('flags a Wear OS app as info before 2026-09-15 and an error from it', () => {
-    const data = appTargeting34(wear, [misalignedLoad]);
-    expect(findingsFor('AND-16K-001', data, '2026-09-14')[0]?.severity).toBe('info');
-    expect(findingsFor('AND-16K-001', data, '2026-09-15')[0]?.severity).toBe('error');
+  it('never flags a TV or Wear OS app targeting below 35', () => {
+    for (const date of ['2026-07-31', '2026-08-01', '2026-09-15', '2027-03-01']) {
+      expect(findingsFor('AND-16K-001', appTargeting(34, tv, [misalignedLoad]), date)).toEqual([]);
+      expect(findingsFor('AND-16K-001', appTargeting(34, wear, [misalignedLoad]), date)).toEqual(
+        [],
+      );
+    }
   });
 
-  it('still never flags a phone app below 35, even after 2027-02-01', () => {
-    const data = appTargeting34([], [misalignedLoad]);
-    expect(findingsFor('AND-16K-001', data, '2027-03-01')).toHaveLength(0);
+  it('never flags a phone app below 35, even after 2027-02-01', () => {
+    expect(
+      findingsFor('AND-16K-001', appTargeting(34, [], [misalignedLoad]), '2027-03-01'),
+    ).toEqual([]);
   });
 
-  it('honours an explicit TV form factor override', () => {
-    const data = appTargeting34([], [misalignedLoad]);
-    const found = evaluateAndroidRules(data, rulesFile, '2026-08-01', {
-      formFactorOverride: 'tv',
-    }).filter((f) => f.ruleId === 'AND-16K-001');
-    expect(found.map((f) => f.severity)).toEqual(['error']);
+  it('does not flag a below-35 app overridden to TV', () => {
+    const found = evaluateAndroidRules(
+      appTargeting(34, [], [misalignedLoad]),
+      rulesFile,
+      '2026-08-01',
+      {
+        formFactorOverride: 'tv',
+      },
+    ).filter((f) => f.ruleId === 'AND-16K-001');
+    expect(found).toEqual([]);
   });
 
   it('applies to AND-16K-002 and AND-16K-003 the same way', () => {
     expect(
-      findingsFor('AND-16K-002', appTargeting34(tv, [unalignedRelro]), '2026-08-01')[0]?.severity,
+      findingsFor('AND-16K-002', appTargeting(34, tv, [unalignedRelro]), '2026-08-01'),
+    ).toEqual([]);
+    expect(
+      findingsFor('AND-16K-002', appTargeting(35, tv, [unalignedRelro]), '2026-08-01')[0]?.severity,
     ).toBe('error');
     const storedMisaligned = lib({ stored: true, zipDataOffset: 100 });
     expect(
-      findingsFor('AND-16K-003', appTargeting34(wear, [storedMisaligned]), '2026-09-15')[0]
+      findingsFor('AND-16K-003', appTargeting(34, wear, [storedMisaligned]), '2026-09-15'),
+    ).toEqual([]);
+    expect(
+      findingsFor('AND-16K-003', appTargeting(35, wear, [storedMisaligned]), '2026-09-15')[0]
         ?.severity,
     ).toBe('error');
   });
@@ -297,11 +319,11 @@ describe('16 KB rules for TV and Wear OS apps below targetSdkVersion 35', () => 
       ...rulesFile,
       rules: rulesFile.rules.map((rule) =>
         rule.id === 'AND-16K-001'
-          ? { ...rule, appliesWhen: { ...rule.appliesWhen, targetSdkAtLeast: 35 } }
+          ? { ...rule, appliesWhen: { ...rule.appliesWhen, targetSdkAtLeast: 36 } }
           : rule,
       ),
     };
-    const data = appTargeting34(tv, [misalignedLoad]);
+    const data = appTargeting(35, tv, [misalignedLoad]);
     expect(
       evaluateAndroidRules(data, gated, '2026-08-01').filter((f) => f.ruleId === 'AND-16K-001'),
     ).toHaveLength(0);

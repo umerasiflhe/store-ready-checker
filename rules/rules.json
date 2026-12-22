@@ -9,8 +9,8 @@
       "sources": [
         {
           "title": "Apple — Upcoming requirements",
-          "url": "https://developer.apple.com/news/upcoming-requirements/",
-          "retrieved": "2026-10-23"
+          "url": "https://developer.apple.com/support/upcoming-requirements/",
+          "retrieved": "2026-12-22"
         }
       ],
       "fix": ["Install Xcode 26 or later", "Archive again and re-export the IPA"]
@@ -24,8 +24,8 @@
       "sources": [
         {
           "title": "Apple — Upcoming requirements",
-          "url": "https://developer.apple.com/news/upcoming-requirements/",
-          "retrieved": "2026-10-23"
+          "url": "https://developer.apple.com/support/upcoming-requirements/",
+          "retrieved": "2026-12-22"
         }
       ],
       "fix": [
@@ -215,12 +215,14 @@
           "from": "2026-08-01",
           "severity": "error",
           "formFactors": ["tv"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for TV apps as of this date."
         },
         {
           "from": "2026-09-15",
           "severity": "error",
           "formFactors": ["wear"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date."
         },
         {
@@ -239,6 +241,11 @@
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
+          "retrieved": "2026-12-22"
+        },
+        {
+          "title": "Android Developers Blog — 64-bit app compatibility for Google TV and Android TV",
+          "url": "https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html",
           "retrieved": "2026-12-22"
         },
         {
@@ -266,12 +273,14 @@
           "from": "2026-08-01",
           "severity": "error",
           "formFactors": ["tv"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for TV apps as of this date."
         },
         {
           "from": "2026-09-15",
           "severity": "error",
           "formFactors": ["wear"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date."
         },
         {
@@ -290,6 +299,11 @@
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
+          "retrieved": "2026-12-22"
+        },
+        {
+          "title": "Android Developers Blog — 64-bit app compatibility for Google TV and Android TV",
+          "url": "https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html",
           "retrieved": "2026-12-22"
         },
         {
@@ -320,12 +334,14 @@
           "from": "2026-08-01",
           "severity": "error",
           "formFactors": ["tv"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for TV apps as of this date."
         },
         {
           "from": "2026-09-15",
           "severity": "error",
           "formFactors": ["wear"],
+          "targetSdkAtLeast": 35,
           "note": "Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date."
         },
         {
@@ -344,6 +360,11 @@
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
+          "retrieved": "2026-12-22"
+        },
+        {
+          "title": "Android Developers Blog — 64-bit app compatibility for Google TV and Android TV",
+          "url": "https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html",
           "retrieved": "2026-12-22"
         },
         {
