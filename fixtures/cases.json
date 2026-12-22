@@ -1,0 +1,206 @@
+{
+  "description": "Every golden case: the fixture in fixtures/files/, the as-of date it is analyzed at, and its expected report in fixtures/expected/<golden>.json. The single list read by the TS golden tests, updateGoldens.ts, scripts/conformance.ts and the Swift tests; fixtures/cases.test.ts fails if a golden is missing from it.",
+  "cases": [
+    { "fixture": "ios-not-a-zip.ipa", "asOf": "2026-10-20", "golden": "ios-not-a-zip" },
+    { "fixture": "ios-no-payload.ipa", "asOf": "2026-10-20", "golden": "ios-no-payload" },
+    { "fixture": "ios-passing-app.ipa", "asOf": "2026-10-20", "golden": "ios-passing-app" },
+    { "fixture": "ios-old-xcode.ipa", "asOf": "2026-10-20", "golden": "ios-old-xcode" },
+    { "fixture": "ios-old-minos.ipa", "asOf": "2026-10-20", "golden": "ios-old-minos" },
+    {
+      "fixture": "ios-priv-001-missing-manifest.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-001-missing-manifest"
+    },
+    {
+      "fixture": "ios-priv-002-missing-category.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-002-missing-category"
+    },
+    {
+      "fixture": "ios-priv-002-shared-api-declared.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-002-shared-api-declared"
+    },
+    {
+      "fixture": "ios-priv-003-bad-reason-code.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-003-bad-reason-code"
+    },
+    {
+      "fixture": "ios-priv-003-malformed-manifest.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-003-malformed-manifest"
+    },
+    {
+      "fixture": "ios-priv-004-listed-sdk-no-manifest.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-004-listed-sdk-no-manifest"
+    },
+    {
+      "fixture": "ios-priv-004-listed-sdk-with-manifest.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-priv-004-listed-sdk-with-manifest"
+    },
+    { "fixture": "ios-appex-old-sdk.ipa", "asOf": "2026-10-20", "golden": "ios-appex-old-sdk" },
+    { "fixture": "ios-fat-binary.ipa", "asOf": "2026-10-20", "golden": "ios-fat-binary" },
+    {
+      "fixture": "ios-encrypted-binary.ipa",
+      "asOf": "2026-10-20",
+      "golden": "ios-encrypted-binary"
+    },
+    { "fixture": "ios-binary-plist.ipa", "asOf": "2026-10-20", "golden": "ios-binary-plist" },
+    { "fixture": "android-aab-passing.aab", "asOf": "2026-10-20", "golden": "android-aab-passing" },
+    {
+      "fixture": "android-aab-tsdk-low.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-tsdk-low"
+    },
+    {
+      "fixture": "android-aab-tsdk-wear.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-tsdk-wear"
+    },
+    { "fixture": "android-aab-tsdk-tv.aab", "asOf": "2026-10-20", "golden": "android-aab-tsdk-tv" },
+    {
+      "fixture": "android-aab-tsdk-preview.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-tsdk-preview"
+    },
+    {
+      "fixture": "android-aab-missing-uses-sdk.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-missing-uses-sdk"
+    },
+    {
+      "fixture": "android-aab-16k-load-misaligned.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-16k-load-misaligned-warning"
+    },
+    {
+      "fixture": "android-aab-16k-load-misaligned.aab",
+      "asOf": "2027-02-01",
+      "golden": "android-aab-16k-load-misaligned-error"
+    },
+    {
+      "fixture": "android-aab-16k-tv-misaligned.aab",
+      "asOf": "2026-07-31",
+      "golden": "android-aab-16k-tv-misaligned-warning"
+    },
+    {
+      "fixture": "android-aab-16k-tv-misaligned.aab",
+      "asOf": "2026-08-01",
+      "golden": "android-aab-16k-tv-misaligned-error"
+    },
+    {
+      "fixture": "android-aab-16k-wear-misaligned.aab",
+      "asOf": "2026-09-14",
+      "golden": "android-aab-16k-wear-misaligned-warning"
+    },
+    {
+      "fixture": "android-aab-16k-wear-misaligned.aab",
+      "asOf": "2026-09-15",
+      "golden": "android-aab-16k-wear-misaligned-error"
+    },
+    {
+      "fixture": "android-aab-16k-tv-tsdk34-misaligned.aab",
+      "asOf": "2026-07-31",
+      "golden": "android-aab-16k-tv-tsdk34-before"
+    },
+    {
+      "fixture": "android-aab-16k-tv-tsdk34-misaligned.aab",
+      "asOf": "2026-08-01",
+      "golden": "android-aab-16k-tv-tsdk34-on"
+    },
+    {
+      "fixture": "android-aab-16k-tv-tsdk34-misaligned.aab",
+      "asOf": "2026-08-02",
+      "golden": "android-aab-16k-tv-tsdk34-after"
+    },
+    {
+      "fixture": "android-aab-16k-wear-tsdk34-misaligned.aab",
+      "asOf": "2026-09-14",
+      "golden": "android-aab-16k-wear-tsdk34-before"
+    },
+    {
+      "fixture": "android-aab-16k-wear-tsdk34-misaligned.aab",
+      "asOf": "2026-09-15",
+      "golden": "android-aab-16k-wear-tsdk34-on"
+    },
+    {
+      "fixture": "android-aab-16k-wear-tsdk34-misaligned.aab",
+      "asOf": "2026-09-16",
+      "golden": "android-aab-16k-wear-tsdk34-after"
+    },
+    {
+      "fixture": "android-aab-16k-phone-tsdk34-misaligned.aab",
+      "asOf": "2027-02-01",
+      "golden": "android-aab-16k-phone-tsdk34"
+    },
+    {
+      "fixture": "android-aab-16k-relro-misaligned.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-16k-relro-misaligned"
+    },
+    {
+      "fixture": "android-aab-16k-relro-exempt.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-16k-relro-exempt"
+    },
+    {
+      "fixture": "android-aab-16k-bundleconfig-missing-flag.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-16k-bundleconfig-missing-flag"
+    },
+    {
+      "fixture": "android-aab-64bit-missing.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-64bit-missing"
+    },
+    {
+      "fixture": "android-aab-64bit-tv-missing.aab",
+      "asOf": "2026-07-31",
+      "golden": "android-aab-64bit-tv-missing-before"
+    },
+    {
+      "fixture": "android-aab-64bit-tv-missing.aab",
+      "asOf": "2026-08-01",
+      "golden": "android-aab-64bit-tv-missing-error"
+    },
+    {
+      "fixture": "android-aab-64bit-wear-missing.aab",
+      "asOf": "2026-09-14",
+      "golden": "android-aab-64bit-wear-missing-before"
+    },
+    {
+      "fixture": "android-aab-64bit-wear-missing.aab",
+      "asOf": "2026-09-15",
+      "golden": "android-aab-64bit-wear-missing-error"
+    },
+    {
+      "fixture": "android-aab-malformed-manifest.aab",
+      "asOf": "2026-10-20",
+      "golden": "android-aab-malformed-manifest"
+    },
+    { "fixture": "android-apk-passing.apk", "asOf": "2026-10-20", "golden": "android-apk-passing" },
+    {
+      "fixture": "android-apk-zip-misaligned.apk",
+      "asOf": "2026-10-20",
+      "golden": "android-apk-zip-misaligned"
+    },
+    {
+      "fixture": "android-apk-zip-compressed-skipped.apk",
+      "asOf": "2026-10-20",
+      "golden": "android-apk-zip-compressed-skipped"
+    },
+    {
+      "fixture": "android-apk-not-a-zip.apk",
+      "asOf": "2026-10-20",
+      "golden": "android-apk-not-a-zip"
+    },
+    {
+      "fixture": "android-apk-no-manifest.apk",
+      "asOf": "2026-10-20",
+      "golden": "android-apk-no-manifest"
+    }
+  ]
+}

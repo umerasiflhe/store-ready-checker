@@ -3,23 +3,6 @@ import Testing
 
 @testable import StoreReadyCore
 
-private let iosFixturesWithFindings = [
-  "ios-passing-app",
-  "ios-binary-plist",
-  "ios-encrypted-binary",
-  "ios-fat-binary",
-  "ios-old-minos",
-  "ios-old-xcode",
-  "ios-appex-old-sdk",
-  "ios-priv-001-missing-manifest",
-  "ios-priv-002-missing-category",
-  "ios-priv-002-shared-api-declared",
-  "ios-priv-003-bad-reason-code",
-  "ios-priv-003-malformed-manifest",
-  "ios-priv-004-listed-sdk-no-manifest",
-  "ios-priv-004-listed-sdk-with-manifest",
-]
-
 private struct GoldenFinding: Decodable {
   let ruleId: String
   let severity: String
@@ -39,11 +22,11 @@ private struct GoldenEnvelope: Decodable {
   let value: GoldenReport?
 }
 
-private func loadGolden(_ name: String) -> GoldenReport {
+/// The golden report, or nil for an "ok: false" (error) golden.
+private func loadGolden(_ name: String) -> GoldenReport? {
   let url = repoRoot().appendingPathComponent("fixtures/expected/\(name).json")
   let data = try! Data(contentsOf: url)
-  let envelope = try! JSONDecoder().decode(GoldenEnvelope.self, from: data)
-  return envelope.value!
+  return try! JSONDecoder().decode(GoldenEnvelope.self, from: data).value
 }
 
 private func loadRulesFile() -> RulesFile {
@@ -63,7 +46,7 @@ private func loadSeeds() -> IosCheckSeeds {
   return IosCheckSeeds(listedSdks: listedSdks, requiredReasonApis: requiredReasonApis)
 }
 
-/// Runs every iOS fixture with an "ok: true" golden through `analyzeIosBundles` +
+/// Runs every iOS case in `fixtures/cases.json` with an "ok: true" golden through `analyzeIosBundles` +
 /// `evaluateIosRules` and checks the resulting (ruleId, severity) pairs exactly match the
 /// golden's findings — the same oracle `fixtures/expected/*.json` is for the TS implementation,
 /// giving broad parity confidence well before the CLI itself exists (Phase G does the full
@@ -72,9 +55,10 @@ private func loadSeeds() -> IosCheckSeeds {
   let rulesFile = loadRulesFile()
   let seeds = loadSeeds()
 
-  for name in iosFixturesWithFindings {
-    let golden = loadGolden(name)
-    guard case .success(let archive) = ZipArchive.open(url: fixtureURL("\(name).ipa")) else {
+  for testCase in loadGoldenCases() where testCase.isIos {
+    guard let golden = loadGolden(testCase.golden) else { continue }
+    let name = testCase.golden
+    guard case .success(let archive) = ZipArchive.open(url: fixtureURL(testCase.fixture)) else {
       Issue.record("[\(name)] expected the fixture to open")
       continue
     }
@@ -83,7 +67,7 @@ private func loadSeeds() -> IosCheckSeeds {
       Issue.record("[\(name)] expected facts to be extracted")
       continue
     }
-    let findings = sortFindings(evaluateIosRules(facts, rulesFile, "2026-10-20", seeds))
+    let findings = sortFindings(evaluateIosRules(facts, rulesFile, testCase.asOf, seeds))
     let actualPairs = findings.map { "\($0.ruleId):\($0.severity.rawValue)" }
     let expectedPairs = golden.findings.map { "\($0.ruleId):\($0.severity)" }
     #expect(actualPairs == expectedPairs, "[\(name)] findings mismatch")

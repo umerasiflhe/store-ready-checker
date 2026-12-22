@@ -47,80 +47,70 @@ private func asJSONValue(_ report: Report) -> JSONValue {
   return normalized(try! JSONDecoder().decode(JSONValue.self, from: data))
 }
 
-@Test func analyzeIpaMatchesTheGoldenReportForEveryIosFixture() throws {
-  let rulesFile = loadRulesFile()
-  let seeds = loadIosSeeds()
-  let fixtures = [
-    "ios-passing-app", "ios-binary-plist", "ios-encrypted-binary", "ios-fat-binary",
-    "ios-old-minos", "ios-old-xcode", "ios-appex-old-sdk", "ios-priv-001-missing-manifest",
-    "ios-priv-002-missing-category", "ios-priv-002-shared-api-declared",
-    "ios-priv-003-bad-reason-code",
-    "ios-priv-003-malformed-manifest", "ios-priv-004-listed-sdk-no-manifest",
-    "ios-priv-004-listed-sdk-with-manifest",
-  ]
-  for name in fixtures {
-    let result = analyzeIpa(
-      url: fixtureURL("\(name).ipa"),
-      options: AnalyzeIpaOptions(
-        fileName: "\(name).ipa",
-        asOf: "2026-10-20",
-        toolVersion: ToolInfo.version,
-        rules: rulesFile,
-        requiredReasonApis: seeds.requiredReasonApis,
-        listedSdks: seeds.listedSdks
-      )
-    )
-    guard case .success(let report) = result else {
-      Issue.record("[\(name)] expected analyzeIpa to succeed")
-      continue
-    }
-    #expect(asJSONValue(report) == loadGoldenValue(name), "[\(name)] full report mismatch")
+private func loadGoldenEnvelope(_ name: String) -> [String: JSONValue] {
+  let url = repoRoot().appendingPathComponent("fixtures/expected/\(name).json")
+  let data = try! Data(contentsOf: url)
+  guard case .object(let object) = try! JSONDecoder().decode(JSONValue.self, from: data) else {
+    fatalError("\(name) is not a golden envelope")
   }
+  return object
 }
 
-@Test func analyzeAabAndApkMatchTheGoldenReportForEveryAndroidFixture() throws {
+/// Every case in `fixtures/cases.json`: a successful analysis must equal the golden report
+/// exactly (tool version aside), and a failure must carry the golden's error code. The error
+/// message is not compared: it is TS-authored wording, and `scripts/conformance.ts` likewise
+/// checks only the CLI's exit code for failures.
+@Test func analyzeMatchesTheGoldenForEveryCase() throws {
   let rulesFile = loadRulesFile()
-  let aabFixtures = [
-    "android-aab-16k-bundleconfig-missing-flag", "android-aab-16k-relro-exempt",
-    "android-aab-16k-relro-misaligned", "android-aab-64bit-missing",
-    "android-aab-missing-uses-sdk", "android-aab-passing", "android-aab-tsdk-low",
-    "android-aab-tsdk-preview", "android-aab-tsdk-tv", "android-aab-tsdk-wear",
-  ]
-  for name in aabFixtures {
-    let result = analyzeAab(
-      url: fixtureURL("\(name).aab"),
-      options: AnalyzeAndroidOptions(
-        fileName: "\(name).aab",
-        asOf: "2026-10-20",
-        toolVersion: ToolInfo.version,
-        rules: rulesFile
-      )
-    )
-    guard case .success(let report) = result else {
-      Issue.record("[\(name)] expected analyzeAab to succeed")
-      continue
-    }
-    #expect(asJSONValue(report) == loadGoldenValue(name), "[\(name)] full report mismatch")
-  }
+  let seeds = loadIosSeeds()
+  let cases = loadGoldenCases()
+  #expect(!cases.isEmpty)
 
-  let apkFixtures = [
-    "android-apk-passing", "android-apk-zip-compressed-skipped", "android-apk-zip-misaligned",
-  ]
-  for name in apkFixtures {
-    let result = analyzeApk(
-      url: fixtureURL("\(name).apk"),
-      options: AnalyzeAndroidOptions(
-        fileName: "\(name).apk",
-        asOf: "2026-10-20",
+  for testCase in cases {
+    let url = fixtureURL(testCase.fixture)
+    let result: Result<Report, ParseError>
+    if testCase.isIos {
+      result = analyzeIpa(
+        url: url,
+        options: AnalyzeIpaOptions(
+          fileName: testCase.fixture,
+          asOf: testCase.asOf,
+          toolVersion: ToolInfo.version,
+          rules: rulesFile,
+          requiredReasonApis: seeds.requiredReasonApis,
+          listedSdks: seeds.listedSdks
+        )
+      )
+    } else {
+      let options = AnalyzeAndroidOptions(
+        fileName: testCase.fixture,
+        asOf: testCase.asOf,
         toolVersion: ToolInfo.version,
         rules: rulesFile
       )
-    )
-    guard case .success(let report) = result else {
-      Issue.record("[\(name)] expected analyzeApk to succeed")
-      continue
+      result =
+        testCase.fixture.hasSuffix(".aab")
+        ? analyzeAab(url: url, options: options) : analyzeApk(url: url, options: options)
     }
-    #expect(asJSONValue(report) == loadGoldenValue(name), "[\(name)] full report mismatch")
+
+    let golden = loadGoldenEnvelope(testCase.golden)
+    switch result {
+    case .success(let report):
+      guard let value = golden["value"] else {
+        Issue.record("[\(testCase.golden)] analysis succeeded but the golden expects an error")
+        continue
+      }
+      #expect(
+        asJSONValue(report) == normalized(value), "[\(testCase.golden)] full report mismatch")
+    case .failure(let error):
+      guard case .object(let expectedError)? = golden["error"] else {
+        Issue.record(
+          "[\(testCase.golden)] analysis failed (\(error.code)) but the golden is a report")
+        continue
+      }
+      #expect(
+        expectedError["code"] == .string(error.code), "[\(testCase.golden)] error code mismatch")
+    }
   }
 }
 
