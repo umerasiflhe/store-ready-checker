@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   now state the API 35 condition on each entry, including the TV (2026-08-01) and Wear OS
   (2026-09-15) dates, and cite Google's TV announcement, which limits the TV date to apps targeting
   API 35+. Findings are the same as in 1.0.0. Rules version `2026.12.22`.
+- Rules (`IOS-SDK-001`, `IOS-MINOS-001`): cite Apple's "Upcoming requirements" page at its new
+  address, `developer.apple.com/support/upcoming-requirements/` (the old `/news/` URL redirects
+  there with the same text).
 
 ## [1.0.0] - 2026-10-23
 

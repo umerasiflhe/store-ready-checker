@@ -9,8 +9,8 @@
       "sources": [
         {
           "title": "Apple — Upcoming requirements",
-          "url": "https://developer.apple.com/news/upcoming-requirements/",
-          "retrieved": "2026-10-23"
+          "url": "https://developer.apple.com/support/upcoming-requirements/",
+          "retrieved": "2026-12-22"
         }
       ],
       "fix": ["Install Xcode 26 or later", "Archive again and re-export the IPA"]
@@ -24,8 +24,8 @@
       "sources": [
         {
           "title": "Apple — Upcoming requirements",
-          "url": "https://developer.apple.com/news/upcoming-requirements/",
-          "retrieved": "2026-10-23"
+          "url": "https://developer.apple.com/support/upcoming-requirements/",
+          "retrieved": "2026-12-22"
         }
       ],
       "fix": [
