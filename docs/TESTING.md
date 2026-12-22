@@ -14,7 +14,9 @@
 ## Fixture matrix
 
 Synthetic fixtures live in `fixtures/files/`, generated deterministically by scripts in
-`fixtures/generators/`, with golden expected reports in `fixtures/expected/`. The matrix (passing
+`fixtures/generators/`, with golden expected reports in `fixtures/expected/`. Generators produce
+byte-identical files on any machine and in any time zone (`fixtures/generators/zip.test.ts` checks
+the zip entry timestamps in several zones). The matrix (passing
 and failing variants for every rule, boundary-date cases, malformed input) is specified in
 `docs/BUILD_BRIEF.md` §7.1: every timeline transition is checked the day before and the day of,
 including the TV- and Wear-OS-only 16 KB and 64-bit dates. Never commit a real third-party app
