@@ -32,7 +32,7 @@ Severity timeline:
 
 Sources:
 
-- [Apple — Upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) (retrieved 2026-10-23)
+- [Apple — Upcoming requirements](https://developer.apple.com/support/upcoming-requirements/) (retrieved 2026-12-22)
 
 Fix:
 
@@ -49,7 +49,7 @@ Severity timeline:
 
 Sources:
 
-- [Apple — Upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) (retrieved 2026-10-23)
+- [Apple — Upcoming requirements](https://developer.apple.com/support/upcoming-requirements/) (retrieved 2026-12-22)
 
 Fix:
 

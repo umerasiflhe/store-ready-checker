@@ -67,4 +67,4 @@ Match framework names (and common repackaged names) against `rules/apple-listed-
 - <https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api>
 - <https://developer.apple.com/documentation/bundleresources/privacy-manifest-files>
 - <https://developer.apple.com/support/third-party-SDK-requirements/>
-- <https://developer.apple.com/news/upcoming-requirements/>
+- <https://developer.apple.com/support/upcoming-requirements/>
