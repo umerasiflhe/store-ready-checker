@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classifyResponse,
+  collectCitations,
   extractDocCText,
   extractHtmlText,
   extractText,
   findDrift,
+  isSamePage,
   normalizeText,
   sha256,
+  type SourceResult,
 } from './rules-watch.ts';
 
 describe('extractHtmlText', () => {
@@ -83,21 +87,111 @@ describe('extractDocCText', () => {
 });
 
 describe('findDrift', () => {
-  it('reports sources whose hash changed or was never recorded', () => {
-    const sources = [
-      { url: 'https://a', sha256: 'same', checkedAt: '2026-10-22' },
-      { url: 'https://b', sha256: 'old', checkedAt: '2026-10-22' },
-      { url: 'https://c', sha256: null, checkedAt: null },
-    ];
-    const current = new Map([
-      ['https://a', 'same'],
-      ['https://b', 'new'],
-      ['https://c', 'first'],
+  const sources = [
+    { url: 'https://a', sha256: 'same', checkedAt: '2026-10-22' },
+    { url: 'https://b', sha256: 'old', checkedAt: '2026-10-22' },
+    { url: 'https://c', sha256: null, checkedAt: null },
+  ];
+
+  it('reports sources whose hash changed or was never recorded, with the rules citing them', () => {
+    const results = new Map<string, SourceResult>([
+      ['https://a', { kind: 'ok', hash: 'same' }],
+      ['https://b', { kind: 'ok', hash: 'new' }],
+      ['https://c', { kind: 'ok', hash: 'first' }],
     ]);
-    expect(findDrift(sources, current)).toEqual([
-      { url: 'https://b', previous: 'old', current: 'new' },
-      { url: 'https://c', previous: null, current: 'first' },
+    const citations = new Map([['https://b', ['AND-16K-001']]]);
+    expect(findDrift(sources, results, citations)).toEqual([
+      {
+        url: 'https://b',
+        kind: 'changed',
+        previous: 'old',
+        current: 'new',
+        citedBy: ['AND-16K-001'],
+      },
+      { url: 'https://c', kind: 'changed', previous: null, current: 'first', citedBy: [] },
     ]);
+  });
+
+  it('reports a moved or removed source even when the text hash is unchanged', () => {
+    const results = new Map<string, SourceResult>([
+      ['https://a', { kind: 'moved', finalUrl: 'https://a2', hash: 'same' }],
+      ['https://b', { kind: 'gone', status: 404 }],
+    ]);
+    expect(findDrift(sources, results)).toEqual([
+      {
+        url: 'https://a',
+        kind: 'moved',
+        previous: 'same',
+        current: 'same',
+        finalUrl: 'https://a2',
+        citedBy: [],
+      },
+      { url: 'https://b', kind: 'gone', previous: 'old', status: 404, citedBy: [] },
+    ]);
+  });
+});
+
+describe('classifyResponse', () => {
+  const page = 'https://support.google.com/googleplay/android-developer/answer/17492799?hl=en';
+
+  it('is ok for a 2xx on the same page, whatever the query string', () => {
+    expect(classifyResponse(page, `${page}&sjid=123`, 200)).toBe('ok');
+    expect(
+      classifyResponse(
+        'https://developer.android.com/guide/practices/page-sizes',
+        'https://developer.android.com/guide/practices/page-sizes/',
+        200,
+      ),
+    ).toBe('ok');
+  });
+
+  it('is moved when redirects land on a different page', () => {
+    expect(
+      classifyResponse(
+        page,
+        'https://support.google.com/googleplay/android-developer/answer/18852573?hl=en',
+        200,
+      ),
+    ).toBe('moved');
+  });
+
+  it('is gone for 404 and 410', () => {
+    expect(classifyResponse(page, page, 404)).toBe('gone');
+    expect(classifyResponse(page, page, 410)).toBe('gone');
+  });
+
+  it('gives no verdict for a transient failure', () => {
+    expect(classifyResponse(page, page, 429)).toBeUndefined();
+    expect(classifyResponse(page, page, 503)).toBeUndefined();
+  });
+});
+
+describe('isSamePage', () => {
+  it('ignores the query, fragment, trailing slash and case', () => {
+    expect(isSamePage('https://x.dev/A/b/?hl=en#top', 'https://x.dev/a/b')).toBe(true);
+    expect(isSamePage('https://x.dev/a/b', 'https://x.dev/a/c')).toBe(false);
+    expect(isSamePage('https://x.dev/a', 'https://y.dev/a')).toBe(false);
+  });
+});
+
+describe('collectCitations', () => {
+  it('maps each URL to the rule IDs and seed files that cite it', () => {
+    const files = new Map<string, unknown>([
+      [
+        'rules.json',
+        {
+          rules: [
+            { id: 'AND-16K-001', sources: [{ url: 'https://play' }, { url: 'https://guide' }] },
+            { id: 'AND-16K-002', sources: [{ url: 'https://play' }] },
+          ],
+        },
+      ],
+      ['apple-listed-sdks.json', { source: 'https://apple-sdks' }],
+    ]);
+    const citations = collectCitations(files);
+    expect(citations.get('https://play')).toEqual(['AND-16K-001', 'AND-16K-002']);
+    expect(citations.get('https://guide')).toEqual(['AND-16K-001']);
+    expect(citations.get('https://apple-sdks')).toEqual(['rules/apple-listed-sdks.json']);
   });
 });
 
