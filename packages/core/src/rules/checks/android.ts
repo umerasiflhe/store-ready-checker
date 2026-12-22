@@ -4,7 +4,12 @@ import { PT_GNU_RELRO, PT_LOAD, type ProgramHeader } from '../../android/elf.ts'
 import { inferFormFactor, type FormFactor } from '../../android/formFactor.ts';
 import type { TargetSdkVersion } from '../../android/manifest.ts';
 import type { NativeLibFacts } from '../../android/nativeLibs.ts';
-import { buildFinding, resolveTimelineSeverity } from '../engine.ts';
+import {
+  applicableTimeline,
+  buildFinding,
+  resolveTimelineSeverity,
+  type TargetSdkPredicate,
+} from '../engine.ts';
 import type { Finding, Rule } from '../types.ts';
 
 export interface AndroidRuleCheckOptions {
@@ -137,10 +142,29 @@ function checkAndTsdk002(
   ];
 }
 
-function sixteenKApplies(facts: AndroidFacts, rule: Rule): boolean {
+interface SixteenKContext {
+  readonly formFactor: FormFactor;
+  readonly meetsTargetSdk: TargetSdkPredicate;
+}
+
+/**
+ * Undefined when no 16 KB timeline entry applies to this app. The general entries carry a
+ * `targetSdkAtLeast`, but the TV and Wear OS dates have none, so a TV or Wear app is checked
+ * whatever its targetSdkVersion. A rule-wide `appliesWhen.targetSdkAtLeast` still gates everything.
+ */
+function sixteenKContext(
+  facts: AndroidFacts,
+  rule: Rule,
+  options?: AndroidRuleCheckOptions,
+): SixteenKContext | undefined {
   const target = targetSdkOf(facts);
-  const threshold = numberParam(rule.appliesWhen, 'targetSdkAtLeast');
-  return target !== undefined && threshold !== undefined && meetsOrExceeds(target, threshold);
+  const meetsTargetSdk: TargetSdkPredicate = (threshold) =>
+    target !== undefined && meetsOrExceeds(target, threshold);
+  const ruleThreshold = numberParam(rule.appliesWhen, 'targetSdkAtLeast');
+  if (ruleThreshold !== undefined && !meetsTargetSdk(ruleThreshold)) return undefined;
+  const formFactor = formFactorOf(facts, options);
+  if (applicableTimeline(rule.timeline, formFactor, meetsTargetSdk).length === 0) return undefined;
+  return { formFactor, meetsTargetSdk };
 }
 
 function abisFor(rule: Rule): ReadonlySet<string> {
@@ -154,18 +178,19 @@ function checkAnd16k001(
   asOf: string,
   options?: AndroidRuleCheckOptions,
 ): Finding[] {
-  if (!sixteenKApplies(facts, rule)) return [];
+  const context = sixteenKContext(facts, rule, options);
+  if (context === undefined) return [];
   const minAlignment = numberParam(rule.parameters, 'minAlignment');
   if (minAlignment === undefined) return [];
 
-  const formFactor = formFactorOf(facts, options);
+  const { formFactor, meetsTargetSdk } = context;
   const findings: Finding[] = [];
   for (const lib of relevantNativeLibs(facts, abisFor(rule))) {
     const misaligned = lib.elf?.programHeaders.filter(
       (ph) => ph.pType === PT_LOAD && ph.pAlign < BigInt(minAlignment),
     );
     if (!misaligned || misaligned.length === 0) continue;
-    const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor);
+    const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor, meetsTargetSdk);
     findings.push(
       buildFinding(rule, resolved, {
         title: `PT_LOAD segment below ${String(minAlignment)}-byte alignment — ${lib.path}`,
@@ -200,11 +225,12 @@ function checkAnd16k002(
   asOf: string,
   options?: AndroidRuleCheckOptions,
 ): Finding[] {
-  if (!sixteenKApplies(facts, rule)) return [];
+  const context = sixteenKContext(facts, rule, options);
+  if (context === undefined) return [];
   const relroAlignment = numberParam(rule.parameters, 'relroAlignment');
   if (relroAlignment === undefined) return [];
 
-  const formFactor = formFactorOf(facts, options);
+  const { formFactor, meetsTargetSdk } = context;
   const findings: Finding[] = [];
   for (const lib of relevantNativeLibs(facts, abisFor(rule))) {
     const programHeaders = lib.elf?.programHeaders ?? [];
@@ -212,7 +238,7 @@ function checkAnd16k002(
       if (relroInOwnLoadSegment(relro, programHeaders)) continue;
       const end = relro.pVAddr + relro.pMemSz;
       if (end % BigInt(relroAlignment) === 0n) continue;
-      const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor);
+      const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor, meetsTargetSdk);
       findings.push(
         buildFinding(rule, resolved, {
           title: `GNU_RELRO segment ends unaligned — ${lib.path}`,
@@ -232,16 +258,18 @@ function checkAnd16k003(
   asOf: string,
   options?: AndroidRuleCheckOptions,
 ): Finding[] {
-  if (facts.kind !== 'apk' || !sixteenKApplies(facts, rule)) return [];
+  if (facts.kind !== 'apk') return [];
+  const context = sixteenKContext(facts, rule, options);
+  if (context === undefined) return [];
   const zipAlignment = numberParam(rule.parameters, 'zipAlignment');
   if (zipAlignment === undefined) return [];
 
-  const formFactor = formFactorOf(facts, options);
+  const { formFactor, meetsTargetSdk } = context;
   const findings: Finding[] = [];
   for (const lib of relevantNativeLibs(facts, abisFor(rule))) {
     if (lib.stored !== true || lib.zipDataOffset === undefined) continue;
     if (lib.zipDataOffset % zipAlignment === 0) continue;
-    const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor);
+    const resolved = resolveTimelineSeverity(rule.timeline, asOf, formFactor, meetsTargetSdk);
     findings.push(
       buildFinding(rule, resolved, {
         title: `Stored native library is not zip-aligned to ${String(zipAlignment)} bytes — ${lib.path}`,

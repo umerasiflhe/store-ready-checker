@@ -169,6 +169,37 @@ async function generate16kFormFactorMisaligned(): Promise<void> {
   ]);
 }
 
+/**
+ * The same misaligned library in apps targeting API 34. The TV and Wear OS 16 KB dates have no
+ * targetSdk condition, so those still get findings; the general (phone) dates need API 35+.
+ */
+async function generate16kBelowTargetSdk35(): Promise<void> {
+  const misaligned = aabNativeLib('base', 'arm64-v8a', [
+    { pVAddr: 0, pMemSz: 0x1000, pAlign: 4096 },
+  ]);
+  const usesSdk = { minSdkVersion: 24, targetSdkVersion: 34 };
+  await writeFixture('android-aab-16k-tv-tsdk34-misaligned.aab', [
+    aabManifestEntry('base', {
+      ...CLEAN_MANIFEST,
+      usesSdk,
+      usesFeatures: ['android.software.leanback'],
+    }),
+    misaligned,
+  ]);
+  await writeFixture('android-aab-16k-wear-tsdk34-misaligned.aab', [
+    aabManifestEntry('base', {
+      ...CLEAN_MANIFEST,
+      usesSdk,
+      usesFeatures: ['android.hardware.type.watch'],
+    }),
+    misaligned,
+  ]);
+  await writeFixture('android-aab-16k-phone-tsdk34-misaligned.aab', [
+    aabManifestEntry('base', { ...CLEAN_MANIFEST, usesSdk }),
+    misaligned,
+  ]);
+}
+
 async function generate16kRelroMisaligned(): Promise<void> {
   await writeFixture('android-aab-16k-relro-misaligned.aab', [
     aabManifestEntry('base'),
@@ -289,6 +320,7 @@ async function main(): Promise<void> {
   await generateMissingUsesSdk();
   await generate16kLoadMisaligned();
   await generate16kFormFactorMisaligned();
+  await generate16kBelowTargetSdk35();
   await generate16kRelroMisaligned();
   await generate16kRelroExempt();
   await generate16kBundleConfigMissingFlag();

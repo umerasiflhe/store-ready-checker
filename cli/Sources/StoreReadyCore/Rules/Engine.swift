@@ -8,20 +8,38 @@ public struct ResolvedSeverity: Sendable {
   public let becomesRequiredOn: String?
 }
 
+/// Answers whether the app's targetSdkVersion meets a timeline entry's `targetSdkAtLeast`.
+public typealias TargetSdkPredicate = (Int) -> Bool
+
+/// The timeline entries that apply to an app. An entry restricted to `formFactors` only counts
+/// when `formFactor` is one of them. An entry with `targetSdkAtLeast` only counts when
+/// `meetsTargetSdk` is given and accepts its threshold.
+public func applicableTimeline(
+  _ timeline: [RuleTimelineEntry],
+  formFactor: String? = nil,
+  meetsTargetSdk: TargetSdkPredicate? = nil
+) -> [RuleTimelineEntry] {
+  timeline.filter { entry in
+    if let formFactors = entry.formFactors {
+      guard let formFactor, formFactors.contains(formFactor) else { return false }
+    }
+    if let threshold = entry.targetSdkAtLeast {
+      guard let meetsTargetSdk, meetsTargetSdk(threshold) else { return false }
+    }
+    return true
+  }
+}
+
 /// ISO `YYYY-MM-DD` dates compare correctly as plain ASCII strings, so no date parsing is
-/// needed — same as the TS side. Entries restricted to `formFactors` only count when
-/// `formFactor` is one of them.
+/// needed — same as the TS side. Only the entries `applicableTimeline` keeps are considered.
 public func resolveTimelineSeverity(
   _ timeline: [RuleTimelineEntry],
   asOf: String,
-  formFactor: String? = nil
+  formFactor: String? = nil,
+  meetsTargetSdk: TargetSdkPredicate? = nil
 ) -> ResolvedSeverity {
   let sorted =
-    timeline
-    .filter { entry in
-      guard let formFactors = entry.formFactors else { return true }
-      return formFactor.map(formFactors.contains) ?? false
-    }
+    applicableTimeline(timeline, formFactor: formFactor, meetsTargetSdk: meetsTargetSdk)
     .sorted { $0.from < $1.from }
   guard let first = sorted.first else {
     fatalError("a rule timeline must have at least one entry")

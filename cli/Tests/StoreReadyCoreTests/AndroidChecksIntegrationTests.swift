@@ -54,6 +54,48 @@ private let androidCases: [Case] = [
     kind: .aab
   ),
   Case(
+    fixture: "android-aab-16k-tv-tsdk34-misaligned",
+    golden: "android-aab-16k-tv-tsdk34-before",
+    asOf: "2026-07-31",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-tv-tsdk34-misaligned",
+    golden: "android-aab-16k-tv-tsdk34-on",
+    asOf: "2026-08-01",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-tv-tsdk34-misaligned",
+    golden: "android-aab-16k-tv-tsdk34-after",
+    asOf: "2026-08-02",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-wear-tsdk34-misaligned",
+    golden: "android-aab-16k-wear-tsdk34-before",
+    asOf: "2026-09-14",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-wear-tsdk34-misaligned",
+    golden: "android-aab-16k-wear-tsdk34-on",
+    asOf: "2026-09-15",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-wear-tsdk34-misaligned",
+    golden: "android-aab-16k-wear-tsdk34-after",
+    asOf: "2026-09-16",
+    kind: .aab
+  ),
+  Case(
+    fixture: "android-aab-16k-phone-tsdk34-misaligned",
+    golden: "android-aab-16k-phone-tsdk34",
+    asOf: "2027-02-01",
+    kind: .aab
+  ),
+  Case(
     fixture: "android-aab-16k-relro-exempt",
     golden: "android-aab-16k-relro-exempt",
     asOf: "2026-10-20",
@@ -253,4 +295,51 @@ func andTsdk002UsesTheFormFactorMinimum(
   let facts = factsWithTarget(33)
   #expect(tsdk002Findings(facts).count == 1)
   #expect(tsdk002Findings(facts, AndroidRuleCheckOptions(formFactorOverride: .automotive)).isEmpty)
+}
+
+private func sixteenK001Severities(
+  _ facts: AndroidFacts,
+  _ asOf: String,
+  _ options: AndroidRuleCheckOptions? = nil
+) -> [Severity] {
+  evaluateAndroidRules(facts, loadRulesFile(), asOf, options)
+    .filter { $0.ruleId == "AND-16K-001" }
+    .map(\.severity)
+}
+
+private func misalignedAppTargeting34(usesFeatures: [String]) -> AndroidFacts {
+  let base = factsWithTarget(34, usesFeatures: usesFeatures)
+  let lib = NativeLibFacts(
+    path: "lib/arm64-v8a/libfoo.so",
+    abi: "arm64-v8a",
+    elf: ElfFacts(programHeaders: [
+      ProgramHeader(pType: ptLoad, pVAddr: 0, pMemSz: 0x1000, pAlign: 4096)
+    ]),
+    stored: nil,
+    zipDataOffset: nil
+  )
+  return AndroidFacts(
+    kind: base.kind,
+    modules: base.modules,
+    nativeLibs: NativeLibsFacts(libraries: [lib]),
+    bundleConfig: nil
+  )
+}
+
+/// Mirrors the TS "16 KB rules for TV and Wear OS apps below targetSdkVersion 35" cases.
+@Test func sixteenKTvAndWearDatesApplyBelowTargetSdk35() {
+  let tv = misalignedAppTargeting34(usesFeatures: ["android.software.leanback"])
+  #expect(sixteenK001Severities(tv, "2026-07-31") == [.info])
+  #expect(sixteenK001Severities(tv, "2026-08-01") == [.error])
+  #expect(sixteenK001Severities(tv, "2027-03-01") == [.error])
+
+  let wear = misalignedAppTargeting34(usesFeatures: ["android.hardware.type.watch"])
+  #expect(sixteenK001Severities(wear, "2026-09-14") == [.info])
+  #expect(sixteenK001Severities(wear, "2026-09-15") == [.error])
+
+  let phone = misalignedAppTargeting34(usesFeatures: [])
+  #expect(sixteenK001Severities(phone, "2027-03-01").isEmpty)
+  #expect(
+    sixteenK001Severities(phone, "2026-08-01", AndroidRuleCheckOptions(formFactorOverride: .tv))
+      == [.error])
 }

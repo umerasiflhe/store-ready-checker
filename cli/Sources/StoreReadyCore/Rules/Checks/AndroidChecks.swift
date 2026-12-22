@@ -131,11 +131,35 @@ private func checkAndTsdk002(
   ]
 }
 
-private func sixteenKApplies(_ facts: AndroidFacts, _ rule: Rule) -> Bool {
-  guard let target = targetSdkOf(facts),
-    let threshold = numberParam(rule.appliesWhen, "targetSdkAtLeast")
-  else { return false }
-  return meetsOrExceeds(target, Int(threshold))
+private struct SixteenKContext {
+  let formFactor: FormFactor
+  let meetsTargetSdk: TargetSdkPredicate
+}
+
+/// Nil when no 16 KB timeline entry applies to this app. The general entries carry a
+/// `targetSdkAtLeast`, but the TV and Wear OS dates have none, so a TV or Wear app is checked
+/// whatever its targetSdkVersion. A rule-wide `appliesWhen.targetSdkAtLeast` still gates everything.
+private func sixteenKContext(
+  _ facts: AndroidFacts,
+  _ rule: Rule,
+  _ options: AndroidRuleCheckOptions?
+) -> SixteenKContext? {
+  let target = targetSdkOf(facts)
+  let meetsTargetSdk: TargetSdkPredicate = { threshold in
+    target.map { meetsOrExceeds($0, threshold) } ?? false
+  }
+  if let ruleThreshold = numberParam(rule.appliesWhen, "targetSdkAtLeast"),
+    !meetsTargetSdk(Int(ruleThreshold))
+  {
+    return nil
+  }
+  let formFactor = formFactorOf(facts, options)
+  if applicableTimeline(
+    rule.timeline, formFactor: formFactor.rawValue, meetsTargetSdk: meetsTargetSdk
+  ).isEmpty {
+    return nil
+  }
+  return SixteenKContext(formFactor: formFactor, meetsTargetSdk: meetsTargetSdk)
 }
 
 private func abisFor(_ rule: Rule) -> Set<String> {
@@ -149,11 +173,11 @@ private func checkAnd16k001(
   _ asOf: String,
   _ options: AndroidRuleCheckOptions?
 ) -> [Finding] {
-  guard sixteenKApplies(facts, rule),
+  guard let context = sixteenKContext(facts, rule, options),
     let minAlignment = numberParam(rule.parameters, "minAlignment")
   else { return [] }
 
-  let formFactor = formFactorOf(facts, options)
+  let formFactor = context.formFactor
   var findings: [Finding] = []
   for lib in relevantNativeLibs(facts, abisFor(rule)) {
     let misaligned =
@@ -161,7 +185,8 @@ private func checkAnd16k001(
       ?? []
     if misaligned.isEmpty { continue }
     let resolved = resolveTimelineSeverity(
-      rule.timeline, asOf: asOf, formFactor: formFactor.rawValue)
+      rule.timeline, asOf: asOf, formFactor: formFactor.rawValue,
+      meetsTargetSdk: context.meetsTargetSdk)
     findings.append(
       buildFinding(
         rule,
@@ -200,11 +225,11 @@ private func checkAnd16k002(
   _ asOf: String,
   _ options: AndroidRuleCheckOptions?
 ) -> [Finding] {
-  guard sixteenKApplies(facts, rule),
+  guard let context = sixteenKContext(facts, rule, options),
     let relroAlignment = numberParam(rule.parameters, "relroAlignment")
   else { return [] }
 
-  let formFactor = formFactorOf(facts, options)
+  let formFactor = context.formFactor
   var findings: [Finding] = []
   for lib in relevantNativeLibs(facts, abisFor(rule)) {
     let programHeaders = lib.elf?.programHeaders ?? []
@@ -213,7 +238,8 @@ private func checkAnd16k002(
       let end = relro.pVAddr + relro.pMemSz
       if end % UInt64(relroAlignment) == 0 { continue }
       let resolved = resolveTimelineSeverity(
-        rule.timeline, asOf: asOf, formFactor: formFactor.rawValue)
+        rule.timeline, asOf: asOf, formFactor: formFactor.rawValue,
+        meetsTargetSdk: context.meetsTargetSdk)
       findings.append(
         buildFinding(
           rule,
@@ -240,17 +266,18 @@ private func checkAnd16k003(
   _ asOf: String,
   _ options: AndroidRuleCheckOptions?
 ) -> [Finding] {
-  guard facts.kind == .apk, sixteenKApplies(facts, rule),
+  guard facts.kind == .apk, let context = sixteenKContext(facts, rule, options),
     let zipAlignment = numberParam(rule.parameters, "zipAlignment")
   else { return [] }
 
-  let formFactor = formFactorOf(facts, options)
+  let formFactor = context.formFactor
   var findings: [Finding] = []
   for lib in relevantNativeLibs(facts, abisFor(rule)) {
     guard lib.stored == true, let zipDataOffset = lib.zipDataOffset else { continue }
     if Double(zipDataOffset).truncatingRemainder(dividingBy: zipAlignment) == 0 { continue }
     let resolved = resolveTimelineSeverity(
-      rule.timeline, asOf: asOf, formFactor: formFactor.rawValue)
+      rule.timeline, asOf: asOf, formFactor: formFactor.rawValue,
+      meetsTargetSdk: context.meetsTargetSdk)
     findings.append(
       buildFinding(
         rule,

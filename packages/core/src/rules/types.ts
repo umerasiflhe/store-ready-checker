@@ -9,6 +9,8 @@ export interface RuleTimelineEntry {
   readonly note: string | undefined;
   /** When set, the entry only applies to apps of these form factors (Android). */
   readonly formFactors: readonly string[] | undefined;
+  /** When set, the entry only applies to apps whose targetSdkVersion is at least this (Android). */
+  readonly targetSdkAtLeast: number | undefined;
 }
 
 export interface RuleSource {
@@ -101,11 +103,13 @@ function parseTimelineEntry(value: unknown): RuleTimelineEntry {
   }
   const note = record?.note;
   const formFactors = record?.formFactors;
+  const targetSdkAtLeast = record?.targetSdkAtLeast;
   return {
     from,
     severity,
     note: typeof note === 'string' ? note : undefined,
     formFactors: Array.isArray(formFactors) ? formFactors.filter(isString) : undefined,
+    targetSdkAtLeast: typeof targetSdkAtLeast === 'number' ? targetSdkAtLeast : undefined,
   };
 }
 

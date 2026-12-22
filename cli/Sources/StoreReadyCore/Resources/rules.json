@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026.10.23",
+  "rulesVersion": "2026.12.22",
   "rules": [
     {
       "id": "IOS-SDK-001",
@@ -202,12 +202,13 @@
       "id": "AND-16K-001",
       "platform": "android",
       "title": "64-bit native libraries must be 16 KB page aligned",
-      "appliesWhen": { "targetSdkAtLeast": 35, "abis": ["arm64-v8a", "x86_64"] },
+      "appliesWhen": { "abis": ["arm64-v8a", "x86_64"] },
       "parameters": { "minAlignment": 16384 },
       "timeline": [
         {
           "from": "2025-11-01",
           "severity": "warning",
+          "targetSdkAtLeast": 35,
           "note": "Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01."
         },
         {
@@ -225,6 +226,7 @@
         {
           "from": "2027-02-01",
           "severity": "error",
+          "targetSdkAtLeast": 35,
           "note": "App updates that don't support 16 KB page sizes can't be released."
         }
       ],
@@ -232,12 +234,12 @@
         {
           "title": "Android — Support 16 KB page sizes",
           "url": "https://developer.android.com/guide/practices/page-sizes",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-21"
         },
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-22"
         },
         {
           "title": "Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement",
@@ -251,12 +253,13 @@
       "id": "AND-16K-002",
       "platform": "android",
       "title": "GNU_RELRO segment must end 16 KB aligned (unless in its own LOAD segment)",
-      "appliesWhen": { "targetSdkAtLeast": 35, "abis": ["arm64-v8a", "x86_64"] },
+      "appliesWhen": { "abis": ["arm64-v8a", "x86_64"] },
       "parameters": { "relroAlignment": 16384 },
       "timeline": [
         {
           "from": "2025-11-01",
           "severity": "warning",
+          "targetSdkAtLeast": 35,
           "note": "Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01."
         },
         {
@@ -274,6 +277,7 @@
         {
           "from": "2027-02-01",
           "severity": "error",
+          "targetSdkAtLeast": 35,
           "note": "App updates that don't support 16 KB page sizes can't be released."
         }
       ],
@@ -281,12 +285,12 @@
         {
           "title": "Android — Support 16 KB page sizes",
           "url": "https://developer.android.com/guide/practices/page-sizes",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-21"
         },
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-22"
         },
         {
           "title": "Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement",
@@ -301,7 +305,6 @@
       "platform": "android",
       "title": "Stored (uncompressed) native libraries must be 16 KB zip-aligned (APK only)",
       "appliesWhen": {
-        "targetSdkAtLeast": 35,
         "abis": ["arm64-v8a", "x86_64"],
         "inputKind": "apk"
       },
@@ -310,6 +313,7 @@
         {
           "from": "2025-11-01",
           "severity": "warning",
+          "targetSdkAtLeast": 35,
           "note": "Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01."
         },
         {
@@ -327,6 +331,7 @@
         {
           "from": "2027-02-01",
           "severity": "error",
+          "targetSdkAtLeast": 35,
           "note": "App updates that don't support 16 KB page sizes can't be released."
         }
       ],
@@ -334,12 +339,12 @@
         {
           "title": "Android — Support 16 KB page sizes",
           "url": "https://developer.android.com/guide/practices/page-sizes",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-21"
         },
         {
           "title": "Play Console Help — Play Console technical quality requirements",
           "url": "https://support.google.com/googleplay/android-developer/answer/17492799",
-          "retrieved": "2026-10-23"
+          "retrieved": "2026-12-22"
         },
         {
           "title": "Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement",

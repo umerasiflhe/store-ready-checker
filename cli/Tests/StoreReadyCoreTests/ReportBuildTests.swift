@@ -116,3 +116,42 @@ private func finding(
     resolveTimelineSeverity(tvOnly, asOf: "2026-01-01", formFactor: "wear").becomesRequiredOn
       == "2027-02-01")
 }
+
+/// Mirrors the TS "targetSdk-restricted entries" cases in `engine.test.ts`.
+@Test func timelineEntriesRestrictedToTargetSdkOnlyApplyAtOrAboveIt() {
+  let sixteenK = [
+    RuleTimelineEntry(from: "2025-11-01", severity: .warning, targetSdkAtLeast: 35),
+    RuleTimelineEntry(from: "2026-08-01", severity: .error, formFactors: ["tv"]),
+    RuleTimelineEntry(from: "2027-02-01", severity: .error, targetSdkAtLeast: 35),
+  ]
+  let meets: (Int) -> TargetSdkPredicate = { target in { threshold in target >= threshold } }
+
+  #expect(
+    applicableTimeline(sixteenK, formFactor: "phone_tablet", meetsTargetSdk: meets(35)).map(\.from)
+      == ["2025-11-01", "2027-02-01"])
+  #expect(
+    applicableTimeline(sixteenK, formFactor: "phone_tablet", meetsTargetSdk: meets(34)).isEmpty)
+  #expect(applicableTimeline(sixteenK, formFactor: "phone_tablet").isEmpty)
+  #expect(
+    applicableTimeline(sixteenK, formFactor: "tv", meetsTargetSdk: meets(34)).map(\.from)
+      == ["2026-08-01"])
+
+  let before = resolveTimelineSeverity(
+    sixteenK, asOf: "2026-07-31", formFactor: "tv", meetsTargetSdk: meets(34))
+  #expect(before.severity == .info)
+  #expect(before.becomesRequiredOn == "2026-08-01")
+  #expect(
+    resolveTimelineSeverity(
+      sixteenK, asOf: "2026-08-01", formFactor: "tv", meetsTargetSdk: meets(34)
+    )
+    .severity == .error)
+  #expect(
+    resolveTimelineSeverity(
+      sixteenK, asOf: "2026-07-31", formFactor: "tv", meetsTargetSdk: meets(35)
+    )
+    .severity == .warning)
+  #expect(
+    resolveTimelineSeverity(
+      sixteenK, asOf: "2026-08-01", formFactor: "wear", meetsTargetSdk: meets(35)
+    ).severity == .warning)
+}
