@@ -3,192 +3,6 @@ import Testing
 
 @testable import StoreReadyCore
 
-private struct Case {
-  let fixture: String
-  let golden: String
-  let asOf: String
-  let kind: AndroidInputKind
-}
-
-private let androidCases: [Case] = [
-  Case(
-    fixture: "android-aab-16k-bundleconfig-missing-flag",
-    golden: "android-aab-16k-bundleconfig-missing-flag",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-load-misaligned",
-    golden: "android-aab-16k-load-misaligned-warning",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-load-misaligned",
-    golden: "android-aab-16k-load-misaligned-error",
-    asOf: "2027-02-01",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-tv-misaligned",
-    golden: "android-aab-16k-tv-misaligned-warning",
-    asOf: "2026-07-31",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-tv-misaligned",
-    golden: "android-aab-16k-tv-misaligned-error",
-    asOf: "2026-08-01",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-wear-misaligned",
-    golden: "android-aab-16k-wear-misaligned-warning",
-    asOf: "2026-09-14",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-wear-misaligned",
-    golden: "android-aab-16k-wear-misaligned-error",
-    asOf: "2026-09-15",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-tv-tsdk34-misaligned",
-    golden: "android-aab-16k-tv-tsdk34-before",
-    asOf: "2026-07-31",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-tv-tsdk34-misaligned",
-    golden: "android-aab-16k-tv-tsdk34-on",
-    asOf: "2026-08-01",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-tv-tsdk34-misaligned",
-    golden: "android-aab-16k-tv-tsdk34-after",
-    asOf: "2026-08-02",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-wear-tsdk34-misaligned",
-    golden: "android-aab-16k-wear-tsdk34-before",
-    asOf: "2026-09-14",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-wear-tsdk34-misaligned",
-    golden: "android-aab-16k-wear-tsdk34-on",
-    asOf: "2026-09-15",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-wear-tsdk34-misaligned",
-    golden: "android-aab-16k-wear-tsdk34-after",
-    asOf: "2026-09-16",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-phone-tsdk34-misaligned",
-    golden: "android-aab-16k-phone-tsdk34",
-    asOf: "2027-02-01",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-relro-exempt",
-    golden: "android-aab-16k-relro-exempt",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-16k-relro-misaligned",
-    golden: "android-aab-16k-relro-misaligned",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-64bit-missing",
-    golden: "android-aab-64bit-missing",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-64bit-tv-missing",
-    golden: "android-aab-64bit-tv-missing-before",
-    asOf: "2026-07-31",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-64bit-tv-missing",
-    golden: "android-aab-64bit-tv-missing-error",
-    asOf: "2026-08-01",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-64bit-wear-missing",
-    golden: "android-aab-64bit-wear-missing-before",
-    asOf: "2026-09-14",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-64bit-wear-missing",
-    golden: "android-aab-64bit-wear-missing-error",
-    asOf: "2026-09-15",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-missing-uses-sdk",
-    golden: "android-aab-missing-uses-sdk",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-passing", golden: "android-aab-passing", asOf: "2026-10-20", kind: .aab),
-  Case(
-    fixture: "android-aab-tsdk-low",
-    golden: "android-aab-tsdk-low",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-tsdk-preview",
-    golden: "android-aab-tsdk-preview",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-tsdk-tv",
-    golden: "android-aab-tsdk-tv",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-aab-tsdk-wear",
-    golden: "android-aab-tsdk-wear",
-    asOf: "2026-10-20",
-    kind: .aab
-  ),
-  Case(
-    fixture: "android-apk-passing",
-    golden: "android-apk-passing",
-    asOf: "2026-10-20",
-    kind: .apk
-  ),
-  Case(
-    fixture: "android-apk-zip-compressed-skipped",
-    golden: "android-apk-zip-compressed-skipped",
-    asOf: "2026-10-20",
-    kind: .apk
-  ),
-  Case(
-    fixture: "android-apk-zip-misaligned",
-    golden: "android-apk-zip-misaligned",
-    asOf: "2026-10-20",
-    kind: .apk
-  ),
-]
-
 private struct GoldenFinding: Decodable {
   let ruleId: String
   let severity: String
@@ -203,11 +17,12 @@ private struct GoldenEnvelope: Decodable {
   let value: GoldenReport?
 }
 
-private func loadGolden(_ name: String) -> GoldenReport {
+/// The golden report, or nil for an "ok: false" (error) golden.
+private func loadGolden(_ name: String) -> GoldenReport? {
   let url = repoRoot().appendingPathComponent("fixtures/expected/\(name).json")
   let data = try! Data(contentsOf: url)
   let envelope = try! JSONDecoder().decode(GoldenEnvelope.self, from: data)
-  return envelope.value!
+  return envelope.value
 }
 
 private func loadRulesFile() -> RulesFile {
@@ -216,24 +31,25 @@ private func loadRulesFile() -> RulesFile {
   return try! JSONDecoder().decode(RulesFile.self, from: data)
 }
 
-/// Runs every Android fixture with an "ok: true" golden (including both sides of the
+/// Runs every Android case in `fixtures/cases.json` with an "ok: true" golden (including both sides of the
 /// 2027-02-01 16K-severity boundary, using the same fixture at two different `asOf` dates) through
 /// `analyzeAndroidBundle` + `evaluateAndroidRules` and checks the resulting (ruleId, severity)
 /// pairs exactly match the golden's findings.
 @Test func allAndroidFixturesProduceTheExpectedFindings() throws {
   let rulesFile = loadRulesFile()
 
-  for testCase in androidCases {
-    let golden = loadGolden(testCase.golden)
+  for testCase in loadGoldenCases() where testCase.isAndroid {
+    guard let golden = loadGolden(testCase.golden) else { continue }
+    let kind: AndroidInputKind = testCase.fixture.hasSuffix(".aab") ? .aab : .apk
     guard
       case .success(let archive) = ZipArchive.open(
-        url: fixtureURL("\(testCase.fixture).\(testCase.kind.rawValue)")
+        url: fixtureURL(testCase.fixture)
       )
     else {
       Issue.record("[\(testCase.golden)] expected the fixture to open")
       continue
     }
-    guard case .success(let facts) = analyzeAndroidBundle(archive, kind: testCase.kind) else {
+    guard case .success(let facts) = analyzeAndroidBundle(archive, kind: kind) else {
       Issue.record("[\(testCase.golden)] expected facts to be extracted")
       continue
     }

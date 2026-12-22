@@ -64,106 +64,25 @@ private func expectedExitCode(forGolden name: String) -> Int32 {
   return status == "blocked" ? 1 : 0
 }
 
-private struct FixtureCase {
-  let fileName: String
-  let asOf: String
-  let goldenName: String
-
-  init(_ fileName: String, asOf: String = "2026-10-20", goldenName: String? = nil) {
-    self.fileName = fileName
-    self.asOf = asOf
-    self.goldenName =
-      goldenName
-      ?? fileName.replacingOccurrences(
-        of: #"\.(ipa|aab|apk)$"#, with: "", options: .regularExpression)
-  }
-}
-
-private let fixtureCases: [FixtureCase] = [
-  // iOS — fixtures/ios.golden.test.ts's exact set, all checked as of the same date.
-  FixtureCase("ios-not-a-zip.ipa"),
-  FixtureCase("ios-no-payload.ipa"),
-  FixtureCase("ios-passing-app.ipa"),
-  FixtureCase("ios-old-xcode.ipa"),
-  FixtureCase("ios-old-minos.ipa"),
-  FixtureCase("ios-priv-001-missing-manifest.ipa"),
-  FixtureCase("ios-priv-002-missing-category.ipa"),
-  FixtureCase("ios-priv-002-shared-api-declared.ipa"),
-  FixtureCase("ios-priv-003-bad-reason-code.ipa"),
-  FixtureCase("ios-priv-003-malformed-manifest.ipa"),
-  FixtureCase("ios-priv-004-listed-sdk-no-manifest.ipa"),
-  FixtureCase("ios-priv-004-listed-sdk-with-manifest.ipa"),
-  FixtureCase("ios-appex-old-sdk.ipa"),
-  FixtureCase("ios-fat-binary.ipa"),
-  FixtureCase("ios-encrypted-binary.ipa"),
-  FixtureCase("ios-binary-plist.ipa"),
-  // Android — fixtures/android.golden.test.ts's exact set, including both sides of the
-  // AND-16K-* 2027-02-01 severity boundary against the same fixture file.
-  FixtureCase("android-aab-passing.aab"),
-  FixtureCase("android-aab-tsdk-low.aab"),
-  FixtureCase("android-aab-tsdk-wear.aab"),
-  FixtureCase("android-aab-tsdk-tv.aab"),
-  FixtureCase("android-aab-tsdk-preview.aab"),
-  FixtureCase("android-aab-missing-uses-sdk.aab"),
-  FixtureCase(
-    "android-aab-16k-load-misaligned.aab", asOf: "2026-10-20",
-    goldenName: "android-aab-16k-load-misaligned-warning"),
-  FixtureCase(
-    "android-aab-16k-load-misaligned.aab", asOf: "2027-02-01",
-    goldenName: "android-aab-16k-load-misaligned-error"),
-  FixtureCase(
-    "android-aab-16k-tv-misaligned.aab", asOf: "2026-07-31",
-    goldenName: "android-aab-16k-tv-misaligned-warning"),
-  FixtureCase(
-    "android-aab-16k-tv-misaligned.aab", asOf: "2026-08-01",
-    goldenName: "android-aab-16k-tv-misaligned-error"),
-  FixtureCase(
-    "android-aab-16k-wear-misaligned.aab", asOf: "2026-09-14",
-    goldenName: "android-aab-16k-wear-misaligned-warning"),
-  FixtureCase(
-    "android-aab-16k-wear-misaligned.aab", asOf: "2026-09-15",
-    goldenName: "android-aab-16k-wear-misaligned-error"),
-  FixtureCase("android-aab-16k-relro-misaligned.aab"),
-  FixtureCase("android-aab-16k-relro-exempt.aab"),
-  FixtureCase("android-aab-16k-bundleconfig-missing-flag.aab"),
-  FixtureCase("android-aab-64bit-missing.aab"),
-  FixtureCase(
-    "android-aab-64bit-tv-missing.aab", asOf: "2026-07-31",
-    goldenName: "android-aab-64bit-tv-missing-before"),
-  FixtureCase(
-    "android-aab-64bit-tv-missing.aab", asOf: "2026-08-01",
-    goldenName: "android-aab-64bit-tv-missing-error"),
-  FixtureCase(
-    "android-aab-64bit-wear-missing.aab", asOf: "2026-09-14",
-    goldenName: "android-aab-64bit-wear-missing-before"),
-  FixtureCase(
-    "android-aab-64bit-wear-missing.aab", asOf: "2026-09-15",
-    goldenName: "android-aab-64bit-wear-missing-error"),
-  FixtureCase("android-aab-malformed-manifest.aab"),
-  FixtureCase("android-apk-passing.apk"),
-  FixtureCase("android-apk-zip-misaligned.apk"),
-  FixtureCase("android-apk-zip-compressed-skipped.apk"),
-  FixtureCase("android-apk-not-a-zip.apk"),
-  FixtureCase("android-apk-no-manifest.apk"),
-]
-
 @Test func checkCommandMatchesGoldenJSONAndExitCodeForEveryFixture() throws {
-  for fixture in fixtureCases {
+  let cases = loadGoldenCases()
+  #expect(!cases.isEmpty)
+  for fixture in cases {
     let result = try runStoreReady([
-      "check", fixtureURL(fixture.fileName).path, "--format", "json", "--as-of", fixture.asOf,
+      "check", fixtureURL(fixture.fixture).path, "--format", "json", "--as-of", fixture.asOf,
     ])
-    let expectedExit = expectedExitCode(forGolden: fixture.goldenName)
-    #expect(result.exitCode == expectedExit, "[\(fixture.goldenName)] exit code")
+    let expectedExit = expectedExitCode(forGolden: fixture.golden)
+    #expect(result.exitCode == expectedExit, "[\(fixture.golden)] exit code")
 
     if expectedExit == 2 {
-      #expect(!result.stderr.isEmpty, "[\(fixture.goldenName)] expected an error message")
+      #expect(!result.stderr.isEmpty, "[\(fixture.golden)] expected an error message")
       continue
     }
 
     let stdout = try JSONDecoder().decode(JSONValue.self, from: result.stdout)
     #expect(
-      normalized(stdout) == loadGoldenValue(fixture.goldenName),
-      "[\(fixture.goldenName)] JSON output mismatch")
+      normalized(stdout) == loadGoldenValue(fixture.golden),
+      "[\(fixture.golden)] JSON output mismatch")
   }
 }
 
