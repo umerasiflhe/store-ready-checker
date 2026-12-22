@@ -13,10 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the controls above it and the findings below it.
 - Web: space the verdict banner away from the controls below it, and give the "Check as of"
   date field and the form-factor select the same height.
-- Rules (`AND-16K-001`/`002`/`003`): TV and Wear OS apps that target below API 35 are now checked
-  for 16 KB page-size support. Google Play's TV (2026-08-01) and Wear OS (2026-09-15) deadlines
-  have no target-API condition; only the general dates apply from API 35. A timeline entry can now
-  carry its own `targetSdkAtLeast` (rules schema). Rules version `2026.12.22`.
+
+### Changed
+
+- Rules schema: a timeline entry can carry its own `targetSdkAtLeast`. `AND-16K-001`/`002`/`003`
+  now state the API 35 condition on each entry, including the TV (2026-08-01) and Wear OS
+  (2026-09-15) dates, and cite Google's TV announcement, which limits the TV date to apps targeting
+  API 35+. Findings are the same as in 1.0.0. Rules version `2026.12.22`.
 
 ## [1.0.0] - 2026-10-23
 

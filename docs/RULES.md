@@ -185,14 +185,15 @@ Platform: android
 Severity timeline:
 
 - **warning** from 2025-11-01 (targetSdk ≥ 35) — Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01.
-- **error** from 2026-08-01 (tv only) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
-- **error** from 2026-09-15 (wear only) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
+- **error** from 2026-08-01 (tv only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
+- **error** from 2026-09-15 (wear only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
 - **error** from 2027-02-01 (targetSdk ≥ 35) — App updates that don't support 16 KB page sizes can't be released.
 
 Sources:
 
 - [Android — Support 16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) (retrieved 2026-12-21)
 - [Play Console Help — Play Console technical quality requirements](https://support.google.com/googleplay/android-developer/answer/17492799) (retrieved 2026-12-22)
+- [Android Developers Blog — 64-bit app compatibility for Google TV and Android TV](https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html) (retrieved 2026-12-22)
 - [Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement](https://android-developers.googleblog.com/2025/05/prepare-play-apps-for-devices-with-16kb-page-size.html) (retrieved 2026-10-23)
 
 Fix:
@@ -207,14 +208,15 @@ Platform: android
 Severity timeline:
 
 - **warning** from 2025-11-01 (targetSdk ≥ 35) — Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01.
-- **error** from 2026-08-01 (tv only) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
-- **error** from 2026-09-15 (wear only) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
+- **error** from 2026-08-01 (tv only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
+- **error** from 2026-09-15 (wear only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
 - **error** from 2027-02-01 (targetSdk ≥ 35) — App updates that don't support 16 KB page sizes can't be released.
 
 Sources:
 
 - [Android — Support 16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) (retrieved 2026-12-21)
 - [Play Console Help — Play Console technical quality requirements](https://support.google.com/googleplay/android-developer/answer/17492799) (retrieved 2026-12-22)
+- [Android Developers Blog — 64-bit app compatibility for Google TV and Android TV](https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html) (retrieved 2026-12-22)
 - [Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement](https://android-developers.googleblog.com/2025/05/prepare-play-apps-for-devices-with-16kb-page-size.html) (retrieved 2026-10-23)
 
 Fix:
@@ -229,14 +231,15 @@ Platform: android
 Severity timeline:
 
 - **warning** from 2025-11-01 (targetSdk ≥ 35) — Google first announced the requirement from this date; it later moved blocking of non-compliant updates to 2027-02-01.
-- **error** from 2026-08-01 (tv only) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
-- **error** from 2026-09-15 (wear only) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
+- **error** from 2026-08-01 (tv only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for TV apps as of this date.
+- **error** from 2026-09-15 (wear only) (targetSdk ≥ 35) — Play Console requires 64-bit and 16 KB page size support for Wear OS apps as of this date.
 - **error** from 2027-02-01 (targetSdk ≥ 35) — App updates that don't support 16 KB page sizes can't be released.
 
 Sources:
 
 - [Android — Support 16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) (retrieved 2026-12-21)
 - [Play Console Help — Play Console technical quality requirements](https://support.google.com/googleplay/android-developer/answer/17492799) (retrieved 2026-12-22)
+- [Android Developers Blog — 64-bit app compatibility for Google TV and Android TV](https://android-developers.googleblog.com/2025/08/64-bit-app-compatibility-for-google-tv-android-tv.html) (retrieved 2026-12-22)
 - [Android Developers Blog — Prepare your apps for Google Play's 16 KB page size compatibility requirement](https://android-developers.googleblog.com/2025/05/prepare-play-apps-for-devices-with-16kb-page-size.html) (retrieved 2026-10-23)
 
 Fix:
