@@ -1,5 +1,5 @@
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Result } from '../util/result.ts';
 import { BlobByteSource } from './byteSource.ts';
@@ -69,7 +69,7 @@ describe('ZipArchive', () => {
   it('never throws on random bytes — always returns a Result', async () => {
     await expect(
       fc.assert(
-        fc.asyncProperty(fc.uint8Array({ maxLength: 256 }), async (bytes) => {
+        fc.property(fc.uint8Array({ maxLength: 256 }), async (bytes) => {
           const opened = await ZipArchive.open(new BlobByteSource(new Blob([bytes])));
           return typeof opened.ok === 'boolean';
         }),

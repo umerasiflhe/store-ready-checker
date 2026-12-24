@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseMachO } from './machO.ts';
 
@@ -397,31 +397,31 @@ describe('parseMachO', () => {
 });
 
 describe('parseMachO property tests', () => {
-  it('never throws on random or truncated bytes', () => {
-    expect(() => {
+  it('never throws on random or truncated bytes', async () => {
+    await expect(
       fc.assert(
         fc.property(fc.uint8Array({ maxLength: 256 }), (bytes) => {
           const result = parseMachO(bytes);
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 
-  it('never throws on a truncated valid Mach-O', () => {
+  it('never throws on a truncated valid Mach-O', async () => {
     const good = buildThinMachO({
       symtabSymbols: [{ name: '_stat', undefinedExternal: true }],
       bindSymbol: '_mach_absolute_time',
       chainedImportNames: ['_statfs'],
       objcSelectors: ['systemUptime'],
     });
-    expect(() => {
+    await expect(
       fc.assert(
         fc.property(fc.nat({ max: good.length }), (cutoff) => {
           const result = parseMachO(good.slice(0, cutoff));
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 });

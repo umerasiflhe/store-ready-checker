@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseXmlPlist } from './xml.ts';
 
@@ -114,26 +114,26 @@ describe('parseXmlPlist', () => {
 });
 
 describe('parseXmlPlist property tests', () => {
-  it('never throws on random bytes', () => {
-    expect(() => {
+  it('never throws on random bytes', async () => {
+    await expect(
       fc.assert(
         fc.property(fc.uint8Array({ maxLength: 128 }), (bytes) => {
           const result = parseXmlPlist(bytes);
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 
-  it('never throws on truncated valid XML plists', () => {
+  it('never throws on truncated valid XML plists', async () => {
     const good = plist('<dict><key>a</key><string>hello world</string></dict>');
-    expect(() => {
+    await expect(
       fc.assert(
         fc.property(fc.nat({ max: good.length }), (cutoff) => {
           const result = parseXmlPlist(good.slice(0, cutoff));
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 });
