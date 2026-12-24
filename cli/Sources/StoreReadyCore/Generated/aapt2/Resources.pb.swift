@@ -2841,7 +2841,7 @@ nonisolated extension Aapt_Pb_Value: SwiftProtobuf.Message, SwiftProtobuf._Messa
           var hadOneofValue = false
           if let current = _storage._value {
             hadOneofValue = true
-            if case .item(let m) = current {v = m}
+            if case .item(let m) = current {v = m; _storage._value = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2854,7 +2854,7 @@ nonisolated extension Aapt_Pb_Value: SwiftProtobuf.Message, SwiftProtobuf._Messa
           var hadOneofValue = false
           if let current = _storage._value {
             hadOneofValue = true
-            if case .compoundValue(let m) = current {v = m}
+            if case .compoundValue(let m) = current {v = m; _storage._value = nil}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
@@ -2931,7 +2931,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .ref(let m) = current {v = m}
+          if case .ref(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -2944,7 +2944,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .str(let m) = current {v = m}
+          if case .str(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -2957,7 +2957,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .rawStr(let m) = current {v = m}
+          if case .rawStr(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -2970,7 +2970,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .styledStr(let m) = current {v = m}
+          if case .styledStr(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -2983,7 +2983,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .file(let m) = current {v = m}
+          if case .file(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -2996,7 +2996,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .id(let m) = current {v = m}
+          if case .id(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3009,7 +3009,7 @@ nonisolated extension Aapt_Pb_Item: SwiftProtobuf.Message, SwiftProtobuf._Messag
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .prim(let m) = current {v = m}
+          if case .prim(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3098,7 +3098,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .attr(let m) = current {v = m}
+          if case .attr(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3111,7 +3111,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .style(let m) = current {v = m}
+          if case .style(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3124,7 +3124,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .styleable(let m) = current {v = m}
+          if case .styleable(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3137,7 +3137,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .array(let m) = current {v = m}
+          if case .array(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3150,7 +3150,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .plural(let m) = current {v = m}
+          if case .plural(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3163,7 +3163,7 @@ nonisolated extension Aapt_Pb_CompoundValue: SwiftProtobuf.Message, SwiftProtobu
         var hadOneofValue = false
         if let current = self.value {
           hadOneofValue = true
-          if case .macro(let m) = current {v = m}
+          if case .macro(let m) = current {v = m; self.value = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3539,7 +3539,7 @@ nonisolated extension Aapt_Pb_Primitive: SwiftProtobuf.Message, SwiftProtobuf._M
         var hadOneofValue = false
         if let current = self.oneofValue {
           hadOneofValue = true
-          if case .nullValue(let m) = current {v = m}
+          if case .nullValue(let m) = current {v = m; self.oneofValue = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3552,7 +3552,7 @@ nonisolated extension Aapt_Pb_Primitive: SwiftProtobuf.Message, SwiftProtobuf._M
         var hadOneofValue = false
         if let current = self.oneofValue {
           hadOneofValue = true
-          if case .emptyValue(let m) = current {v = m}
+          if case .emptyValue(let m) = current {v = m; self.oneofValue = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -4257,7 +4257,7 @@ nonisolated extension Aapt_Pb_XmlNode: SwiftProtobuf.Message, SwiftProtobuf._Mes
         var hadOneofValue = false
         if let current = self.node {
           hadOneofValue = true
-          if case .element(let m) = current {v = m}
+          if case .element(let m) = current {v = m; self.node = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
