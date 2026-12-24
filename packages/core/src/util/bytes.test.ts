@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ByteReader, OutOfBoundsError, cStringAt } from './bytes.ts';
 
@@ -53,8 +53,8 @@ describe('cStringAt', () => {
 });
 
 describe('ByteReader property tests', () => {
-  it('never throws anything other than OutOfBoundsError on random bytes and offsets', () => {
-    expect(() => {
+  it('never throws anything other than OutOfBoundsError on random bytes and offsets', async () => {
+    await expect(
       fc.assert(
         fc.property(
           fc.uint8Array({ maxLength: 64 }),
@@ -79,7 +79,7 @@ describe('ByteReader property tests', () => {
             }
           },
         ),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 });

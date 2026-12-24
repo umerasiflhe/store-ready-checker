@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { isBinaryPlist, parseBinaryPlist } from './binary.ts';
 
@@ -268,26 +268,26 @@ describe('parseBinaryPlist', () => {
 });
 
 describe('parseBinaryPlist property tests', () => {
-  it('never throws on random or truncated bytes', () => {
-    expect(() => {
+  it('never throws on random or truncated bytes', async () => {
+    await expect(
       fc.assert(
         fc.property(fc.uint8Array({ maxLength: 128 }), (bytes) => {
           const result = parseBinaryPlist(bytes);
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 
-  it('never throws on a truncated valid bplist', () => {
+  it('never throws on a truncated valid bplist', async () => {
     const good = encodeBplist({ a: 1, b: [1, 2, 3], c: { d: 'hello world' } });
-    expect(() => {
+    await expect(
       fc.assert(
         fc.property(fc.nat({ max: good.length }), (cutoff) => {
           const result = parseBinaryPlist(good.slice(0, cutoff));
           return typeof result.ok === 'boolean';
         }),
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 });
